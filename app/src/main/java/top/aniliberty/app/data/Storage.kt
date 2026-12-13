@@ -1,6 +1,8 @@
 package top.aniliberty.app.data
 
+import android.content.ComponentName
 import android.content.Context
+import android.content.pm.PackageManager
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -67,10 +69,22 @@ class LocalStore(private val context: Context) {
         if (settings.value.installedAt <= 0L) updateSettings { it.copy(installedAt = System.currentTimeMillis()) }
         // v2.0.2: список по умолчанию в каталоге/расписании/избранном, избранное — сначала новые.
         if (settings.value.uiVersion < 2) updateSettings { it.copy(catalogGrid = false, libraryGrid = false, scheduleGrid = false, favoritesNewestFirst = true, uiVersion = 2) }
+        applyLauncherIcon(settings.value.themeMode)
+    }
+    /** Иконка приложения следует теме: светлая тема — светлый значок, тёмная — тёмный. */
+    private fun applyLauncherIcon(themeMode: String) {
+        runCatching {
+            val pm = context.packageManager
+            val useLight = themeMode == "light"
+            pm.setComponentEnabledSetting(ComponentName(context, "top.aniliberty.app.LauncherDark"), if (useLight) PackageManager.COMPONENT_ENABLED_STATE_DISABLED else PackageManager.COMPONENT_ENABLED_STATE_ENABLED, PackageManager.DONT_KILL_APP)
+            pm.setComponentEnabledSetting(ComponentName(context, "top.aniliberty.app.LauncherLight"), if (useLight) PackageManager.COMPONENT_ENABLED_STATE_ENABLED else PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP)
+        }
     }
     fun updateSettings(transform: (Settings) -> Settings) {
+        val previous = settings.value
         val next = transform(settings.value)
         settings.value = next
+        if (next.themeMode != previous.themeMode) applyLauncherIcon(next.themeMode)
         prefs.edit().putString("settings", json.encodeToString(Settings.serializer(), next)).apply()
     }
     fun updateLocalProfile(transform: (LocalProfile) -> LocalProfile) {
