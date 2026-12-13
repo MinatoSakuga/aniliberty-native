@@ -33,7 +33,7 @@ fun HistoryScreen(vm: MainViewModel) {
                 val release = releases[entry.releaseId]
                 Surface(onClick = { vm.openPlayer(entry.releaseId, entry.ordinal) }, color = Color.Transparent, contentColor = TextPrimary) {
                     Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                        EpisodeArt(entry.releaseId, Episode(ordinal = entry.ordinal), Modifier.size(88.dp, 58.dp).clip(RoundedCornerShape(10.dp)))
+                        EpisodeArt(entry.releaseId, Episode(ordinal = entry.ordinal), Modifier.size(88.dp, 58.dp).clip(RoundedCornerShape(10.dp)), posterUrl = imageUrl(release?.poster))
                         Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                             Text(release?.name?.main ?: "Релиз #${entry.releaseId}", color = TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Text("Серия ${entry.ordinal.toInt()} · ${formatTime(entry.time)} / ${formatTime(entry.duration)}", color = TextSecondary, fontSize = 10.sp, modifier = Modifier.padding(top = 6.dp))

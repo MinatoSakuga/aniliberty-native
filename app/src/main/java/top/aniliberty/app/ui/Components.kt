@@ -57,11 +57,21 @@ fun PosterArt(release: Release, modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun EpisodeArt(releaseId: Int, episode: Episode?, modifier: Modifier = Modifier) {
+fun EpisodeArt(releaseId: Int, episode: Episode?, modifier: Modifier = Modifier, posterUrl: String? = null) {
     val context = LocalContext.current
     val key = "e${releaseId}_${episode?.number ?: "1"}"
-    val fallback = bundledRes(context, key).takeIf { it != 0 } ?: bundledRes(context, "p$releaseId")
-    Artwork(imageUrl(episode?.preview), fallback, modifier)
+    val bundled = bundledRes(context, key).takeIf { it != 0 } ?: bundledRes(context, "p$releaseId")
+    // Превью серии -> постер релиза -> встроенная картинка: логотип только если совсем ничего нет.
+    var stage by remember(releaseId, episode?.ordinal, posterUrl) { mutableStateOf(0) }
+    val urls = listOfNotNull(imageUrl(episode?.preview), posterUrl)
+    if (stage < urls.size) {
+        AsyncImage(
+            model = ImageRequest.Builder(context).data(urls[stage]).crossfade(true)
+                .listener(onError = { _, _ -> stage += 1 })
+                .build(),
+            contentDescription = null, modifier = modifier, contentScale = ContentScale.Crop
+        )
+    } else Artwork(null, bundled, modifier)
 }
 
 @Composable
@@ -236,7 +246,7 @@ fun ContinueCard(entry: WatchEntry, release: Release, onClick: () -> Unit) {
     Surface(Modifier.width(275.dp).clickable(onClick = onClick), shape = RoundedCornerShape(17.dp), color = SurfaceDark) {
         Row(Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(91.dp, 67.dp).clip(RoundedCornerShape(11.dp))) {
-                EpisodeArt(entry.releaseId, Episode(ordinal = entry.ordinal), Modifier.fillMaxSize())
+                EpisodeArt(entry.releaseId, Episode(ordinal = entry.ordinal), Modifier.fillMaxSize(), posterUrl = imageUrl(release.poster))
                 Icon(Icons.Rounded.PlayCircle, null, Modifier.align(Alignment.Center).size(28.dp), Color.White)
             }
             Column(Modifier.weight(1f).padding(start = 11.dp)) {
@@ -249,11 +259,11 @@ fun ContinueCard(entry: WatchEntry, release: Release, onClick: () -> Unit) {
 }
 
 @Composable
-fun EpisodeRow(releaseId: Int, episode: Episode, watched: Boolean, progress: WatchEntry?, seen: Boolean = watched, onClick: () -> Unit) {
+fun EpisodeRow(releaseId: Int, episode: Episode, watched: Boolean, progress: WatchEntry?, seen: Boolean = watched, posterUrl: String? = null, onClick: () -> Unit) {
     Surface(onClick = onClick, shape = RoundedCornerShape(13.dp), color = if (progress != null) MaterialTheme.colorScheme.primaryContainer.copy(alpha = .5f) else Color.Transparent, contentColor = TextPrimary, modifier = Modifier.fillMaxWidth()) {
         Row(Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(70.dp, 47.dp).clip(RoundedCornerShape(9.dp))) {
-                EpisodeArt(releaseId, episode, Modifier.fillMaxSize())
+                EpisodeArt(releaseId, episode, Modifier.fillMaxSize(), posterUrl = posterUrl)
                 Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = .28f)), contentAlignment = Alignment.Center) { Text(episode.number, fontWeight = FontWeight.Bold, fontSize = 18.sp, color = Color.White) }
                 if (seen) Icon(Icons.Rounded.CheckCircle, null, Modifier.align(Alignment.BottomEnd).padding(3.dp).size(15.dp), MaterialTheme.colorScheme.primary)
             }

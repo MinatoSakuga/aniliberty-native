@@ -6,7 +6,7 @@ import kotlinx.serialization.json.JsonArray
 
 @Serializable data class LocalizedTitle(val main: String = "Без названия", val english: String? = null, val alternative: String? = null)
 @Serializable data class ImageSource(val src: String? = null, val preview: String? = null, val thumbnail: String? = null, val optimized: ImageSource? = null) {
-    val best: String? get() = optimized?.src ?: optimized?.preview ?: src ?: preview
+    val best: String? get() = optimized?.src ?: optimized?.preview ?: optimized?.thumbnail ?: src ?: preview ?: thumbnail
 }
 @Serializable data class Genre(val id: Int = 0, val name: String = "")
 @Serializable data class TypeRef(val value: String = "TV", val description: String? = null)

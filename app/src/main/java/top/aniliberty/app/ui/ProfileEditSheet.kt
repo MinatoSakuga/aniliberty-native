@@ -38,35 +38,25 @@ fun ProfileEditSheet(vm: MainViewModel, onDismiss: () -> Unit) {
     val library by vm.repo.library.collectAsStateWithLifecycle()
     val auth by vm.repo.auth.collectAsStateWithLifecycle()
     val pickAvatar = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri: Uri? -> uri?.let { vm.saveProfileImage(it, cover = false) } }
-    val pickCover = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri: Uri? -> uri?.let { vm.saveProfileImage(it, cover = true) } }
-    val score = Rules.profileScore(library)
 
     ModalBottomSheet(onDismissRequest = onDismiss, containerColor = SurfaceDark, contentColor = TextPrimary, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 34.dp)) {
             Text("Редактирование профиля", style = MaterialTheme.typography.titleLarge)
 
-            // ---- cover preview: action buttons at the TOP ----
-            Box(Modifier.fillMaxWidth().padding(top = 10.dp).height(132.dp).clip(RoundedCornerShape(10.dp))) {
-                if (local.coverPath != null) Artwork(Uri.fromFile(File(local.coverPath!!)).toString(), 0, Modifier.fillMaxSize())
-                else CoverArt(local.coverStyle.coerceIn(0, 4), Modifier.fillMaxSize())
-                Row(Modifier.align(Alignment.TopEnd).padding(8.dp), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                    CoverButton(Icons.Rounded.Image, "Обложка") { pickCover.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
-                    CoverButton(Icons.Rounded.Restore, "Сбросить") { vm.resetProfileImages() }
-                }
-            }
 
             // ---- avatar with pencil badge ----
             Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 AvatarStack(
                     avatarUrl = local.avatarPath?.let { Uri.fromFile(File(it)).toString() } ?: imageUrl(auth.profile?.avatar),
-                    xpProgress = Rules.levelProgress(score),
+                    xpProgress = 0f,
                     levelLabel = null,
                     size = 96.dp,
                     pen = true,
+                    ring = false,
                     onPen = { pickAvatar.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
                 )
                 Column(Modifier.weight(1f).padding(start = 14.dp)) {
-                    Text("Аватар и рамка", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                    Text("Аватар", fontSize = 13.sp, fontWeight = FontWeight.Bold)
                     Text("Нажмите карандаш, чтобы выбрать аватар. Всё хранится только на этом устройстве.", color = TextSecondary, fontSize = 10.5.sp, lineHeight = 14.sp, modifier = Modifier.padding(top = 4.dp))
                 }
             }
@@ -89,23 +79,6 @@ fun ProfileEditSheet(vm: MainViewModel, onDismiss: () -> Unit) {
                 modifier = Modifier.fillMaxWidth().padding(top = 10.dp)
             )
 
-            // ---- cover picker ----
-            Text("Шапка профиля · 5 вариантов", color = TextDim, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp, modifier = Modifier.padding(top = 18.dp, bottom = 9.dp))
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                items(5) { style ->
-                    CoverSwatch(style, selected = local.coverPath == null && local.coverStyle == style) {
-                        vm.repo.store.updateLocalProfile { it.copy(coverStyle = style, coverPath = null) }
-                    }
-                }
-                item {
-                    val shape = RoundedCornerShape(8.dp)
-                    Box(
-                        Modifier.size(width = 76.dp, height = 50.dp).clip(shape).background(SurfaceHigh)
-                            .clickable { pickCover.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
-                        contentAlignment = Alignment.Center
-                    ) { Icon(Icons.Rounded.Image, "Галерея", Modifier.size(19.dp), tint = TextSecondary) }
-                }
-            }
 
             // ---- privacy ----
             Surface(shape = RoundedCornerShape(10.dp), color = Color(0xFF5FD4A8).copy(alpha = .08f), contentColor = TextSecondary, border = BorderStroke(1.dp, Color(0xFF5FD4A8).copy(alpha = .2f)), modifier = Modifier.fillMaxWidth().padding(top = 18.dp)) {
@@ -119,7 +92,7 @@ fun ProfileEditSheet(vm: MainViewModel, onDismiss: () -> Unit) {
             }
 
             AppButton("Сохранить профиль", Modifier.fillMaxWidth().padding(top = 12.dp), onClick = onDismiss)
-            AppGhostButton("Сбросить изображения", Modifier.fillMaxWidth().padding(top = 9.dp)) { vm.resetProfileImages() }
+            AppGhostButton("Вернуться", Modifier.fillMaxWidth().padding(top = 9.dp), onClick = onDismiss)
         }
     }
 }

@@ -124,7 +124,7 @@ import top.aniliberty.app.data.*
         if (episodes.isEmpty()) item { Text("Список серий загружается…", color = TextSecondary, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 22.dp, vertical = 12.dp)) }
         items(episodes.take(6), key = { it.id.ifBlank { it.ordinal.toString() } }) { episode ->
             Box(Modifier.padding(horizontal = 14.dp)) {
-                EpisodeRow(id, episode, vm.repo.isWatched(id, episode.ordinal), vm.repo.entry(id, episode.ordinal), seen = vm.repo.isSeen(id, episode.ordinal)) { vm.openPlayer(id, episode.ordinal) }
+                EpisodeRow(id, episode, vm.repo.isWatched(id, episode.ordinal), vm.repo.entry(id, episode.ordinal), seen = vm.repo.isSeen(id, episode.ordinal), posterUrl = imageUrl(release.poster)) { vm.openPlayer(id, episode.ordinal) }
             }
         }
         item {

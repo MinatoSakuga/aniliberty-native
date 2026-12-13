@@ -157,10 +157,11 @@ fun AvatarStack(
     levelLabel: String?,
     size: Dp,
     pen: Boolean = false,
+    ring: Boolean = true,
     onPen: (() -> Unit)? = null
 ) {
     Box(Modifier.size(size)) {
-        XpRing(xpProgress, Modifier.fillMaxSize().padding(size * .055f), stroke = size * .032f)
+        if (ring) XpRing(xpProgress, Modifier.fillMaxSize().padding(size * .055f), stroke = size * .032f)
         Box(
             Modifier.fillMaxSize().padding(size * .115f).clip(CircleShape)
                 .background(MaterialTheme.colorScheme.surfaceVariant)
