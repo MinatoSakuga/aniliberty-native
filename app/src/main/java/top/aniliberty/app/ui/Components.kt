@@ -75,8 +75,8 @@ fun EpisodeArt(releaseId: Int, episode: Episode?, modifier: Modifier = Modifier,
 }
 
 @Composable
-fun Brand(modifier: Modifier = Modifier) {
-    Icon(painterResource(R.drawable.ic_brand), null, modifier.size(29.dp), tint = MaterialTheme.colorScheme.primary)
+fun Brand(modifier: Modifier = Modifier.size(29.dp)) {
+    Icon(painterResource(R.drawable.ic_brand), null, modifier, tint = MaterialTheme.colorScheme.primary)
 }
 
 @Composable
@@ -161,8 +161,8 @@ fun AppGhostButton(text: String, modifier: Modifier = Modifier, enabled: Boolean
 @Composable
 fun AppHeader(account: top.aniliberty.app.data.Profile?, localAvatarPath: String?, onSearch: () -> Unit, onAccount: () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Brand()
-        Column(Modifier.weight(1f).padding(start = 9.dp)) {
+        Brand(Modifier.padding(top = 2.dp).size(35.dp))
+        Column(Modifier.weight(1f).padding(start = 10.dp)) {
             Text("AniLiberty", color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 18.sp, lineHeight = 19.sp, modifier = Modifier.padding(top = 3.dp))
             Text("Спасибо что выбираете нас", color = TextDim, fontSize = 8.5.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.8.sp, lineHeight = 10.sp, maxLines = 1)
         }

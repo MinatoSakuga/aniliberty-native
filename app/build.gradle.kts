@@ -12,8 +12,8 @@ android {
         applicationId = "top.aniliberty.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 22
-        versionName = "2.0.5"
+        versionCode = 23
+        versionName = "2.0.6"
         vectorDrawables.useSupportLibrary = true
     }
     signingConfigs {
