@@ -90,71 +90,51 @@ private fun AppRoot(vm: MainViewModel, incoming: MutableStateFlow<Int?>) {
     val entered = auth.profile != null || gateSkipped
 
     LaunchedEffect(Unit) { vm.repo.messages.collect { snackbar.showSnackbar(it) } }
-    LaunchedEffect(Unit) { incoming.collect { id -> if (id != null) { vm.openReleaseExtra(id); incoming.value = null } } }
+    LaunchedEffect(Unit) { incoming.collect { id -> if (id != null) { gateSkipped = true; vm.openReleaseExtra(id); incoming.value = null } } }
     BackHandler(enabled = player != null || vm.canBack) { if (player != null) vm.closePlayer() else vm.back() }
 
     Box(Modifier.fillMaxSize().background(Bg)) {
-        // Экран входа ↔ приложение: мягкий кроссфейд с лёгким масштабом, как переходы iOS.
-        AnimatedContent(
-            targetState = entered,
-            transitionSpec = {
-                if (targetState) (fadeIn(tween(420, easing = IosEasing)) + scaleIn(initialScale = .985f, animationSpec = tween(460, easing = IosEasing))) togetherWith (fadeOut(tween(320)) + scaleOut(targetScale = 1.015f, animationSpec = tween(360, easing = IosEasing)))
-                else (fadeIn(tween(360)) + scaleIn(initialScale = .97f, animationSpec = tween(440, easing = IosEasing))) togetherWith fadeOut(tween(280))
-            },
-            modifier = Modifier.fillMaxSize(),
-            label = "gate"
-        ) { enteredState ->
-            if (!enteredState) {
-                LoginScreen(vm) { gateSkipped = true }
-            } else {
-                Box(
-                    Modifier.fillMaxSize()
-                        .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
-                        .haze(state = hazeState, style = HazeDefaults.style(backgroundColor = Bg, tint = Color.Transparent, blurRadius = 26.dp, noiseFactor = .05f))
-                ) {
-                    // Переход «вглубь» (релиз, история): выезд справа с затемнением — как стек iOS.
-                    AnimatedContent(
-                        targetState = detail,
-                        transitionSpec = {
-                            if (targetState != null) (slideInHorizontally(tween(430, easing = IosEasing)) { it } + fadeIn(tween(300, delayMillis = 90))) togetherWith (slideOutHorizontally(tween(400, easing = IosEasing)) { -it / 4 } + fadeOut(tween(240)))
-                            else (slideInHorizontally(tween(410, easing = IosEasing)) { -it / 4 } + fadeIn(tween(300))) togetherWith (slideOutHorizontally(tween(410, easing = IosEasing)) { it } + fadeOut(tween(260)))
-                        },
-                        modifier = Modifier.fillMaxSize(),
-                        label = "push"
-                    ) { target ->
-                        if (target != null) DetailScreen(vm, target)
-                        else {
-                            // Переключение вкладок — мягкий кроссфейд.
-                            AnimatedContent(
-                                targetState = screen,
-                                transitionSpec = {
-                                    (fadeIn(tween(260, easing = IosEasing)) + scaleIn(initialScale = .992f, animationSpec = tween(320, easing = IosEasing))) togetherWith fadeOut(tween(190))
-                                },
-                                modifier = Modifier.fillMaxSize(),
-                                label = "tab"
-                            ) { current ->
-                                when (current) {
-                                    Screen.CATALOG -> CatalogScreen(vm)
-                                    Screen.LIBRARY -> LibraryScreen(vm)
-                                    Screen.SCHEDULE -> ScheduleScreen(vm)
-                                    Screen.SETTINGS -> SettingsScreen(vm)
-                                    Screen.SEARCH -> SearchScreen(vm)
-                                    Screen.HISTORY -> HistoryScreen(vm)
-                                }
-                            }
-                        }
-                    }
+        // Вкладки — источник размытия для нижней панели: прямой дочерний Box, без обёрток.
+        Box(
+            Modifier.fillMaxSize()
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
+                .haze(state = hazeState, style = HazeDefaults.style(backgroundColor = Bg, tint = Color.Transparent, blurRadius = 26.dp, noiseFactor = .05f))
+        ) {
+            // Переключение вкладок — мягкий кроссфейд.
+            AnimatedContent(
+                targetState = screen,
+                transitionSpec = {
+                    (fadeIn(tween(260, easing = IosEasing)) + scaleIn(initialScale = .992f, animationSpec = tween(320, easing = IosEasing))) togetherWith fadeOut(tween(190))
+                },
+                modifier = Modifier.fillMaxSize(),
+                label = "tab"
+            ) { current ->
+                when (current) {
+                    Screen.CATALOG -> CatalogScreen(vm)
+                    Screen.LIBRARY -> LibraryScreen(vm)
+                    Screen.SCHEDULE -> ScheduleScreen(vm)
+                    Screen.SETTINGS -> SettingsScreen(vm)
+                    Screen.SEARCH -> SearchScreen(vm)
+                    Screen.HISTORY -> HistoryScreen(vm)
                 }
-
-                // Нижняя плавно уезжает при открытии релиза/плеера.
-                AnimatedVisibility(
-                    visible = showBottomBar,
-                    enter = fadeIn(tween(280)) + slideInVertically(tween(340, easing = IosEasing)) { it / 2 },
-                    exit = fadeOut(tween(200)) + slideOutVertically(tween(260, easing = IosEasing)) { it / 2 },
-                    modifier = Modifier.align(Alignment.BottomCenter)
-                ) { NativeBottomBar(screen, hazeState) { vm.navigate(it) } }
             }
         }
+
+        // Релиз поверх вкладок: выезд справа с мягким «уходом» страницы — стек iOS.
+        AnimatedVisibility(
+            visible = detail != null,
+            enter = slideInHorizontally(tween(430, easing = IosEasing)) { it } + fadeIn(tween(300, delayMillis = 90)),
+            exit = slideOutHorizontally(tween(410, easing = IosEasing)) { it } + fadeOut(tween(260)),
+            modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
+        ) { detail?.let { DetailScreen(vm, it) } }
+
+        // Нижняя плавно уезжает при открытии релиза/плеера.
+        AnimatedVisibility(
+            visible = showBottomBar,
+            enter = fadeIn(tween(280)) + slideInVertically(tween(340, easing = IosEasing)) { it / 2 },
+            exit = fadeOut(tween(200)) + slideOutVertically(tween(260, easing = IosEasing)) { it / 2 },
+            modifier = Modifier.align(Alignment.BottomCenter)
+        ) { NativeBottomBar(screen, hazeState) { vm.navigate(it) } }
 
         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = if (showBottomBar) 120.dp else 24.dp)) { data -> Snackbar(snackbarData = data, containerColor = SurfaceHigh, contentColor = TextPrimary, actionColor = MaterialTheme.colorScheme.primary) }
 
@@ -174,6 +154,14 @@ private fun AppRoot(vm: MainViewModel, incoming: MutableStateFlow<Int?>) {
             enter = slideInVertically(tween(440, easing = IosEasing)) { it } + fadeIn(tween(320)),
             exit = slideOutVertically(tween(330, easing = IosEasing)) { it } + fadeOut(tween(230))
         ) { player?.let { PlayerScreen(vm, it) } }
+
+        // Экран входа при запуске — поверх приложения, с плавным растворением.
+        AnimatedVisibility(
+            visible = !entered,
+            enter = fadeIn(tween(380)) + scaleIn(initialScale = .975f, animationSpec = tween(440, easing = IosEasing)),
+            exit = fadeOut(tween(320)) + scaleOut(targetScale = 1.015f, animationSpec = tween(380, easing = IosEasing)),
+            modifier = Modifier.fillMaxSize()
+        ) { LoginScreen(vm) { gateSkipped = true } }
     }
 }
 

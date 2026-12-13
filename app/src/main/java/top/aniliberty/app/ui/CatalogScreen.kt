@@ -22,7 +22,7 @@ import top.aniliberty.app.data.*
     val state by vm.repo.catalog.collectAsStateWithLifecycle(); val releases by vm.repo.releases.collectAsStateWithLifecycle(); val details by vm.repo.details.collectAsStateWithLifecycle(); val library by vm.repo.library.collectAsStateWithLifecycle(); val settings by vm.repo.settings.collectAsStateWithLifecycle(); val home by vm.repo.home.collectAsStateWithLifecycle()
     val auth by vm.repo.auth.collectAsStateWithLifecycle(); val localProfile by vm.repo.store.localProfile.collectAsStateWithLifecycle()
     val gridState = rememberLazyGridState()
-    LaunchedEffect(Unit) { vm.repo.refreshHome() }
+    LaunchedEffect(Unit) { vm.repo.refreshHome(); if (vm.repo.catalog.value.ids.isEmpty()) vm.repo.loadCatalog() }
     LaunchedEffect(gridState, state.ids.size) { snapshotFlow { gridState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0 }.collect { last -> if (last >= state.ids.size - 6 && !state.loading && state.page < state.pages) vm.repo.loadCatalog(false) } }
     Column(Modifier.fillMaxSize()) {
         // Главная теперь — каталог: логотип и название AniLiberty вместо заголовка, аватар аккаунта справа.
