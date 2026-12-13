@@ -2,15 +2,24 @@ package top.aniliberty.app
 
 import android.content.Intent
 import android.content.pm.ActivityInfo
-import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -19,11 +28,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -40,7 +50,6 @@ import dev.chrisbanes.haze.hazeChild
 import kotlinx.coroutines.flow.MutableStateFlow
 import top.aniliberty.app.player.PlayerScreen
 import top.aniliberty.app.ui.*
-import java.io.File
 
 class MainActivity : ComponentActivity() {
     private val incoming = MutableStateFlow<Int?>(null)
@@ -68,6 +77,7 @@ private fun AppRoot(vm: MainViewModel, incoming: MutableStateFlow<Int?>) {
     val player by vm.player.collectAsStateWithLifecycle()
     val loading by vm.playerLoading.collectAsStateWithLifecycle()
     val login by vm.loginVisible.collectAsStateWithLifecycle()
+    val account by vm.accountVisible.collectAsStateWithLifecycle()
     val episodes by vm.episodeSheet.collectAsStateWithLifecycle()
     val collection by vm.collectionMenu.collectAsStateWithLifecycle()
     val filters by vm.filterVisible.collectAsStateWithLifecycle()
@@ -76,34 +86,80 @@ private fun AppRoot(vm: MainViewModel, incoming: MutableStateFlow<Int?>) {
     val snackbar = remember { SnackbarHostState() }
     val hazeState = remember { HazeState() }
     val showBottomBar = detail == null && player == null
+    var gateSkipped by rememberSaveable { mutableStateOf(false) }
+    val entered = auth.profile != null || gateSkipped
 
     LaunchedEffect(Unit) { vm.repo.messages.collect { snackbar.showSnackbar(it) } }
     LaunchedEffect(Unit) { incoming.collect { id -> if (id != null) { vm.openReleaseExtra(id); incoming.value = null } } }
     BackHandler(enabled = player != null || vm.canBack) { if (player != null) vm.closePlayer() else vm.back() }
 
     Box(Modifier.fillMaxSize().background(Bg)) {
-        // The scrollable page is the blur source and deliberately continues underneath the floating bar.
-        Box(
-            Modifier.fillMaxSize()
-                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
-                .haze(state = hazeState, style = HazeDefaults.style(backgroundColor = Bg, tint = Color.Transparent, blurRadius = 26.dp, noiseFactor = .05f))
-        ) {
-            if (detail != null) DetailScreen(vm, detail!!) else when (screen) {
-                Screen.HOME -> Column(Modifier.fillMaxSize()) { AppHeader(auth.profile, localProfile.avatarPath, { vm.navigate(Screen.SEARCH) }, { vm.navigate(Screen.PROFILE) }); HomeScreen(vm) }
-                Screen.CATALOG -> CatalogScreen(vm)
-                Screen.LIBRARY -> LibraryScreen(vm)
-                Screen.SCHEDULE -> ScheduleScreen(vm)
-                Screen.PROFILE -> ProfileScreen(vm)
-                Screen.SEARCH -> SearchScreen(vm)
-                Screen.SETTINGS -> SettingsScreen(vm)
-                Screen.HISTORY -> HistoryScreen(vm)
+        // Экран входа ↔ приложение: мягкий кроссфейд с лёгким масштабом, как переходы iOS.
+        AnimatedContent(
+            targetState = entered,
+            transitionSpec = {
+                if (targetState) (fadeIn(tween(420, easing = IosEasing)) + scaleIn(initialScale = .985f, animationSpec = tween(460, easing = IosEasing))) togetherWith (fadeOut(tween(320)) + scaleOut(targetScale = 1.015f, animationSpec = tween(360, easing = IosEasing)))
+                else (fadeIn(tween(360)) + scaleIn(initialScale = .97f, animationSpec = tween(440, easing = IosEasing))) togetherWith fadeOut(tween(280))
+            },
+            modifier = Modifier.fillMaxSize(),
+            label = "gate"
+        ) { enteredState ->
+            if (!enteredState) {
+                LoginScreen(vm) { gateSkipped = true }
+            } else {
+                Box(
+                    Modifier.fillMaxSize()
+                        .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
+                        .haze(state = hazeState, style = HazeDefaults.style(backgroundColor = Bg, tint = Color.Transparent, blurRadius = 26.dp, noiseFactor = .05f))
+                ) {
+                    // Переход «вглубь» (релиз, история): выезд справа с затемнением — как стек iOS.
+                    AnimatedContent(
+                        targetState = detail,
+                        transitionSpec = {
+                            if (targetState != null) (slideInHorizontally(tween(430, easing = IosEasing)) { it } + fadeIn(tween(300, delayMillis = 90))) togetherWith (slideOutHorizontally(tween(400, easing = IosEasing)) { -it / 4 } + fadeOut(tween(240)))
+                            else (slideInHorizontally(tween(410, easing = IosEasing)) { -it / 4 } + fadeIn(tween(300))) togetherWith (slideOutHorizontally(tween(410, easing = IosEasing)) { it } + fadeOut(tween(260)))
+                        },
+                        modifier = Modifier.fillMaxSize(),
+                        label = "push"
+                    ) { target ->
+                        if (target != null) DetailScreen(vm, target)
+                        else {
+                            // Переключение вкладок — мягкий кроссфейд.
+                            AnimatedContent(
+                                targetState = screen,
+                                transitionSpec = {
+                                    (fadeIn(tween(260, easing = IosEasing)) + scaleIn(initialScale = .992f, animationSpec = tween(320, easing = IosEasing))) togetherWith fadeOut(tween(190))
+                                },
+                                modifier = Modifier.fillMaxSize(),
+                                label = "tab"
+                            ) { current ->
+                                when (current) {
+                                    Screen.CATALOG -> CatalogScreen(vm)
+                                    Screen.LIBRARY -> LibraryScreen(vm)
+                                    Screen.SCHEDULE -> ScheduleScreen(vm)
+                                    Screen.SETTINGS -> SettingsScreen(vm)
+                                    Screen.SEARCH -> SearchScreen(vm)
+                                    Screen.HISTORY -> HistoryScreen(vm)
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Нижняя плавно уезжает при открытии релиза/плеера.
+                AnimatedVisibility(
+                    visible = showBottomBar,
+                    enter = fadeIn(tween(280)) + slideInVertically(tween(340, easing = IosEasing)) { it / 2 },
+                    exit = fadeOut(tween(200)) + slideOutVertically(tween(260, easing = IosEasing)) { it / 2 },
+                    modifier = Modifier.align(Alignment.BottomCenter)
+                ) { NativeBottomBar(screen, hazeState) { vm.navigate(it) } }
             }
         }
 
-        if (showBottomBar) NativeBottomBar(screen, hazeState, Modifier.align(Alignment.BottomCenter)) { vm.navigate(it) }
         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = if (showBottomBar) 120.dp else 24.dp)) { data -> Snackbar(snackbarData = data, containerColor = SurfaceHigh, contentColor = TextPrimary, actionColor = MaterialTheme.colorScheme.primary) }
 
         if (login) LoginSheet(vm)
+        if (account) AccountSheet(vm)
         episodes?.let { EpisodesSheet(vm, it) }
         collection?.let { CollectionSheet(vm, it) }
         if (filters) FilterSheet(vm)
@@ -112,34 +168,22 @@ private fun AppRoot(vm: MainViewModel, incoming: MutableStateFlow<Int?>) {
                 Column(Modifier.padding(28.dp), horizontalAlignment = Alignment.CenterHorizontally) { CircularProgressIndicator(); Text("Открываем плеер…", color = TextPrimary, fontSize = 12.sp, modifier = Modifier.padding(top = 14.dp)) }
             }
         }
-        player?.let { PlayerScreen(vm, it) }
-    }
-}
-
-@Composable
-private fun AppHeader(account: top.aniliberty.app.data.Profile?, localAvatarPath: String?, search: () -> Unit, profile: () -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-        Brand()
-        Text("AniLiberty", color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 18.sp, modifier = Modifier.weight(1f).padding(start = 9.dp))
-        IconButton(search) { Icon(Icons.Rounded.Search, "Поиск", Modifier.size(22.dp)) }
-        Surface(onClick = profile, shape = CircleShape, color = MaterialTheme.colorScheme.primary.copy(alpha = .16f), border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = .22f)), modifier = Modifier.size(34.dp)) {
-            Box(contentAlignment = Alignment.Center) {
-                val avatar = localAvatarPath?.let { Uri.fromFile(File(it)).toString() } ?: top.aniliberty.app.data.imageUrl(account?.avatar)
-                if (avatar != null) Artwork(avatar, 0, Modifier.fillMaxSize())
-                else Icon(Icons.Rounded.Person, "Профиль", Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
-            }
-        }
+        // Плеер выезжает снизу на всю ширину — полноэкранная модалка.
+        AnimatedVisibility(
+            visible = player != null,
+            enter = slideInVertically(tween(440, easing = IosEasing)) { it } + fadeIn(tween(320)),
+            exit = slideOutVertically(tween(330, easing = IosEasing)) { it } + fadeOut(tween(230))
+        ) { player?.let { PlayerScreen(vm, it) } }
     }
 }
 
 @Composable
 private fun NativeBottomBar(screen: Screen, hazeState: HazeState, modifier: Modifier = Modifier, navigate: (Screen) -> Unit) {
     val items = listOf(
-        Triple(Screen.HOME, "Главная", Icons.Rounded.Home),
         Triple(Screen.CATALOG, "Каталог", Icons.Rounded.VideoLibrary),
-        Triple(Screen.LIBRARY, "Избранное", Icons.Rounded.Bookmark),
         Triple(Screen.SCHEDULE, "Расписание", Icons.Rounded.CalendarMonth),
-        Triple(Screen.PROFILE, "Профиль", Icons.Rounded.Person)
+        Triple(Screen.LIBRARY, "Избранное", Icons.Rounded.Bookmark),
+        Triple(Screen.SETTINGS, "Настройки", Icons.Rounded.Settings)
     )
     // Панель на всю ширину экрана, плоская и прозрачная: размытие сохранено, светящейся кромки-выпуклости нет.
     Column(
@@ -148,7 +192,9 @@ private fun NativeBottomBar(screen: Screen, hazeState: HazeState, modifier: Modi
     ) {
         Row(Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             items.forEach { (target, label, icon) ->
-                val selected = screen == target || (target == Screen.PROFILE && screen in listOf(Screen.SETTINGS, Screen.HISTORY))
+                val selected = screen == target || (target == Screen.CATALOG && screen == Screen.SEARCH) || (target == Screen.SETTINGS && screen == Screen.HISTORY)
+                val pill by androidx.compose.animation.core.animateFloatAsState(if (selected) 1f else 0f, tween(260, easing = IosEasing), label = "pill")
+                val iconScale by androidx.compose.animation.core.animateFloatAsState(if (selected) 1.08f else 1f, tween(280, easing = IosEasing), label = "tabIcon")
                 Column(
                     Modifier.weight(1f).fillMaxHeight().clickable { navigate(target) },
                     horizontalAlignment = Alignment.CenterHorizontally,
@@ -156,9 +202,9 @@ private fun NativeBottomBar(screen: Screen, hazeState: HazeState, modifier: Modi
                 ) {
                     Box(
                         Modifier.width(46.dp).height(28.dp).clip(RoundedCornerShape(14.dp))
-                            .background(if (selected) MaterialTheme.colorScheme.primary.copy(alpha = .22f) else Color.Transparent),
+                            .background(MaterialTheme.colorScheme.primary.copy(alpha = .22f * pill)),
                         contentAlignment = Alignment.Center
-                    ) { Icon(icon, label, Modifier.size(20.dp), tint = if (selected) MaterialTheme.colorScheme.primary else TextSecondary) }
+                    ) { Icon(icon, label, Modifier.size(20.dp).graphicsLayer { scaleX = iconScale; scaleY = iconScale }, tint = if (selected) MaterialTheme.colorScheme.primary else TextSecondary) }
                     Text(label, fontSize = 9.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium, color = if (selected) MaterialTheme.colorScheme.primary else TextSecondary, maxLines = 1, modifier = Modifier.padding(top = 3.dp))
                 }
             }

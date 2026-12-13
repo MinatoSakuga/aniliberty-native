@@ -13,15 +13,17 @@ import top.aniliberty.app.data.*
 import top.aniliberty.app.notifications.EpisodeNotifications
 import java.io.File
 
-enum class Screen { HOME, CATALOG, LIBRARY, SCHEDULE, PROFILE, SEARCH, SETTINGS, HISTORY }
+enum class Screen { CATALOG, LIBRARY, SCHEDULE, SEARCH, SETTINGS, HISTORY }
 class MainViewModel(application: Application) : AndroidViewModel(application) {
     val repository = (application as AniLibertyApplication).container.repository
     val repo get() = repository
-    private val _screen = MutableStateFlow(Screen.HOME); val screen = _screen.asStateFlow()
+    private val _screen = MutableStateFlow(Screen.CATALOG); val screen = _screen.asStateFlow()
     private val _detailId = MutableStateFlow<Int?>(null); val detailId = _detailId.asStateFlow()
     private val _episodeSheet = MutableStateFlow<Int?>(null); val episodeSheet = _episodeSheet.asStateFlow()
     private val _collectionMenu = MutableStateFlow<Int?>(null); val collectionMenu = _collectionMenu.asStateFlow()
     private val _loginVisible = MutableStateFlow(false); val loginVisible = _loginVisible.asStateFlow()
+    private val _accountVisible = MutableStateFlow(false); val accountVisible = _accountVisible.asStateFlow()
+    private var lastTab = Screen.CATALOG
     private val _filterVisible = MutableStateFlow(false); val filterVisible = _filterVisible.asStateFlow()
     private val _player = MutableStateFlow<PlayerRequest?>(null); val player = _player.asStateFlow()
     private val _playerLoading = MutableStateFlow(false); val playerLoading = _playerLoading.asStateFlow()
@@ -29,10 +31,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val _scheduleDay = MutableStateFlow(java.time.LocalDate.now().dayOfWeek.value - 1); val scheduleDay = _scheduleDay.asStateFlow()
     private var playerJob: Job? = null
     private var lastCollectionTab = "watching"
-    val canBack get() = _detailId.value != null || _screen.value !in listOf(Screen.HOME, Screen.CATALOG, Screen.LIBRARY, Screen.SCHEDULE, Screen.PROFILE)
+    val canBack get() = _detailId.value != null || _screen.value !in listOf(Screen.CATALOG, Screen.LIBRARY, Screen.SCHEDULE, Screen.SETTINGS)
     init { repository.start() }
     fun navigate(screen: Screen) {
         _detailId.value = null
+        if (screen in listOf(Screen.CATALOG, Screen.LIBRARY, Screen.SCHEDULE, Screen.SETTINGS)) lastTab = screen
         if (screen == Screen.LIBRARY) {
             // Bottom-bar «Избранное»: a second tap while already on the favorites tab flips the order.
             if (_screen.value == Screen.LIBRARY && _libraryTab.value == "favorite") toggleFavoriteDirection()
@@ -43,7 +46,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
     fun openDetail(id: Int) { _episodeSheet.value = null; _detailId.value = id; viewModelScope.launch { runCatching { repo.ensureDetail(id) }.onFailure { repo.message("Показаны сохранённые серии. Проверьте интернет для обновления.") } } }
     fun closeDetail() { _detailId.value = null }
-    fun back() { when { _detailId.value != null -> _detailId.value = null; _screen.value == Screen.SETTINGS || _screen.value == Screen.HISTORY -> _screen.value = Screen.PROFILE; _screen.value == Screen.SEARCH -> _screen.value = Screen.HOME; else -> _screen.value = Screen.HOME } }
+    fun back() { when { _detailId.value != null -> _detailId.value = null; else -> _screen.value = lastTab } }
     fun openEpisodes(id: Int) { _episodeSheet.value = id; repo.clearEpisodeUpdate(id); viewModelScope.launch { runCatching { repo.ensureDetail(id) } } }
     fun dismissEpisodes() { _episodeSheet.value = null }
     fun openCollection(id: Int) { _collectionMenu.value = id }
@@ -84,8 +87,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
     fun selectDay(day: Int) { _scheduleDay.value = day }
     fun openLogin() { _loginVisible.value = true }
+    fun openAccount() { _accountVisible.value = true }
+    fun dismissAccount() { _accountVisible.value = false }
     fun dismissLogin() { repo.cancelAuth(); _loginVisible.value = false }
-    fun onLoggedIn() { _loginVisible.value = false; navigate(Screen.PROFILE) }
+    fun onLoggedIn() { _loginVisible.value = false; repo.message("Вы вошли в AniLiberty") }
     fun login(login: String, password: String) = viewModelScope.launch { runCatching { repo.login(login, password) }.onSuccess { onLoggedIn() } }
     fun openPlayer(id: Int, ordinal: Double) {
         playerJob?.cancel(); _playerLoading.value = true

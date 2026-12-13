@@ -4,6 +4,17 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.runtime.*
+import java.io.File
+import android.net.Uri
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.Easing
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -93,27 +104,63 @@ fun EmptyState(icon: ImageVector, title: String, text: String, button: String? =
     }
 }
 
-/** Плоские кнопки и чипы в стиле AniLibrix: скругление 5dp, ЗАГЛАВНЫЕ, жирные. */
+/** Плоские кнопки и чипы в стиле AniLibrix: скругление 5dp, ЗАГЛАВНЫЕ, жирные, без теней. */
 val FlatShape = RoundedCornerShape(5.dp)
+
+/** Плавность уровня iOS: мягкий разгон и длинное торможение. */
+val IosEasing: Easing = CubicBezierEasing(0.32f, 0.72f, 0f, 1f)
+
+/** Лёгкое «вдавливание» кнопки при нажатии — как на iOS. */
+@Composable
+private fun Modifier.pressScale(interaction: MutableInteractionSource, factor: Float = 0.955f): Modifier {
+    val pressed by interaction.collectIsPressedAsState()
+    val scale by animateFloatAsState(if (pressed) factor else 1f, spring(dampingRatio = 0.55f, stiffness = 900f), label = "press")
+    return this.graphicsLayer { scaleX = scale; scaleY = scale }
+}
 
 @Composable
 fun AppChip(text: String, selected: Boolean = false, modifier: Modifier = Modifier, onClick: () -> Unit = {}) {
-    Surface(onClick = onClick, shape = FlatShape, color = if (selected) MaterialTheme.colorScheme.primary else SurfaceHigh, contentColor = if (selected) MaterialTheme.colorScheme.onPrimary else TextSecondary, modifier = modifier) {
+    val interaction = remember { MutableInteractionSource() }
+    Surface(onClick = onClick, shape = FlatShape, color = if (selected) MaterialTheme.colorScheme.primary else SurfaceHigh, contentColor = if (selected) MaterialTheme.colorScheme.onPrimary else TextSecondary, modifier = modifier.pressScale(interaction, 0.94f), interactionSource = interaction) {
         Text(text.uppercase(), fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.5.sp, modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp))
     }
 }
 
 @Composable
 fun AppButton(text: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
-    Button(onClick = onClick, enabled = enabled, modifier = modifier.height(42.dp), shape = FlatShape, contentPadding = PaddingValues(horizontal = 18.dp)) {
-        Text(text.uppercase(), fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.7.sp)
+    val interaction = remember { MutableInteractionSource() }
+    Surface(onClick = onClick, enabled = enabled, shape = FlatShape, color = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary, modifier = modifier.height(46.dp).pressScale(interaction), interactionSource = interaction) {
+        Box(Modifier.fillMaxWidth().padding(horizontal = 18.dp), contentAlignment = Alignment.Center) {
+            Text(text.uppercase(), fontSize = 12.5.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp, maxLines = 1)
+        }
     }
 }
 
+/** Вторичная кнопка: сплошная тёмная, без обводки и теней. */
 @Composable
 fun AppGhostButton(text: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
-    OutlinedButton(onClick = onClick, enabled = enabled, modifier = modifier.height(42.dp), shape = FlatShape, contentPadding = PaddingValues(horizontal = 18.dp)) {
-        Text(text.uppercase(), fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.7.sp)
+    val interaction = remember { MutableInteractionSource() }
+    Surface(onClick = onClick, enabled = enabled, shape = FlatShape, color = SurfaceHigh, contentColor = TextPrimary, modifier = modifier.height(46.dp).pressScale(interaction), interactionSource = interaction) {
+        Box(Modifier.fillMaxWidth().padding(horizontal = 18.dp), contentAlignment = Alignment.Center) {
+            Text(text.uppercase(), fontSize = 12.5.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp, maxLines = 1)
+        }
+    }
+}
+
+/** Шапка «логотип + AniLiberty + поиск + аватар» — главная строка каталога. */
+@Composable
+fun AppHeader(account: top.aniliberty.app.data.Profile?, localAvatarPath: String?, onSearch: () -> Unit, onAccount: () -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Brand()
+        Text("AniLiberty", color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 18.sp, modifier = Modifier.weight(1f).padding(start = 9.dp))
+        IconButton(onSearch) { Icon(Icons.Rounded.Search, "Поиск", Modifier.size(22.dp)) }
+        Surface(onClick = onAccount, shape = CircleShape, color = MaterialTheme.colorScheme.primary.copy(alpha = .16f), border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = .22f)), modifier = Modifier.size(34.dp)) {
+            Box(contentAlignment = Alignment.Center) {
+                val avatar = localAvatarPath?.let { Uri.fromFile(File(it)).toString() } ?: top.aniliberty.app.data.imageUrl(account?.avatar)
+                if (avatar != null) Artwork(avatar, 0, Modifier.fillMaxSize())
+                else Icon(Icons.Rounded.Person, "Профиль", Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
+            }
+        }
     }
 }
 
@@ -220,9 +267,9 @@ fun EpisodeRow(releaseId: Int, episode: Episode, watched: Boolean, progress: Wat
 }
 
 @Composable
-fun NativeBack(title: String, onBack: () -> Unit, action: @Composable (() -> Unit)? = null) {
+fun NativeBack(title: String, onBack: (() -> Unit)? = null, action: @Composable (() -> Unit)? = null) {
     Row(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Назад") }
+        if (onBack != null) IconButton(onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Назад") }
         Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
         action?.invoke()
     }

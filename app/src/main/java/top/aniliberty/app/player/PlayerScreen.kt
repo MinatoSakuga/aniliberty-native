@@ -41,6 +41,7 @@ import androidx.media3.exoplayer.hls.HlsMediaSource
 import androidx.media3.ui.PlayerView
 import kotlinx.coroutines.delay
 import top.aniliberty.app.MainViewModel
+import top.aniliberty.app.ui.AppButton
 import top.aniliberty.app.data.*
 
 @androidx.annotation.OptIn(UnstableApi::class)
@@ -126,7 +127,7 @@ import top.aniliberty.app.data.*
     }) {
         AndroidView(factory = { PlayerView(context).apply { useController = false; setShutterBackgroundColor(android.graphics.Color.BLACK); resizeMode = androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FIT; this.player = player } }, update = { it.player = player }, modifier = Modifier.fillMaxSize())
         if (buffering && error == null) CircularProgressIndicator(Modifier.align(Alignment.Center).size(42.dp), color = MaterialTheme.colorScheme.primary, strokeWidth = 3.dp)
-        if (error != null) Column(Modifier.align(Alignment.Center).padding(30.dp), horizontalAlignment = Alignment.CenterHorizontally) { Icon(Icons.Rounded.WifiOff, null, Modifier.size(38.dp), tint = Color.White); Text(error!!, color = Color.White, fontSize = 13.sp, modifier = Modifier.padding(top = 12.dp)); Button(onClick = { retry++ }, modifier = Modifier.padding(top = 16.dp)) { Text("Повторить") } }
+        if (error != null) Column(Modifier.align(Alignment.Center).padding(30.dp), horizontalAlignment = Alignment.CenterHorizontally) { Icon(Icons.Rounded.WifiOff, null, Modifier.size(38.dp), tint = Color.White); Text(error!!, color = Color.White, fontSize = 13.sp, modifier = Modifier.padding(top = 12.dp)); AppButton("Повторить", Modifier.padding(top = 16.dp)) { retry++ } }
 
         seekFeedback?.let { (direction, amount) ->
             Surface(Modifier.align(if (direction < 0) Alignment.CenterStart else Alignment.CenterEnd).padding(horizontal = 28.dp), shape = RoundedCornerShape(18.dp), color = Color.Black.copy(alpha = .55f), contentColor = Color.White) {

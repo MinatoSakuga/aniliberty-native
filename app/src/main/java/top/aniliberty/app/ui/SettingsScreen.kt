@@ -38,11 +38,11 @@ import top.aniliberty.app.MainViewModel
         if (!granted) vm.repo.message("Разрешите уведомления в настройках Android")
     }
     Column(Modifier.fillMaxSize()) {
-        NativeBack("Настройки", vm::back)
+        NativeBack("Настройки")
         LazyColumn(contentPadding = PaddingValues(start = 22.dp, end = 22.dp, top = 8.dp, bottom = 120.dp)) {
             item {
                 SettingsLabel("АККАУНТ")
-                Surface(onClick = { if (auth.profile == null) vm.openLogin() else vm.navigate(top.aniliberty.app.Screen.PROFILE) }, color = Color.Transparent, contentColor = TextPrimary) {
+                Surface(onClick = { if (auth.profile == null) vm.openLogin() else vm.openAccount() }, color = Color.Transparent, contentColor = TextPrimary) {
                     Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Rounded.Person, null, Modifier.size(20.dp), tint = TextSecondary)
                         Text(auth.profile?.displayName ?: "Войти в AniLiberty", modifier = Modifier.weight(1f).padding(start = 12.dp), fontSize = 13.sp)

@@ -118,13 +118,8 @@ fun ProfileEditSheet(vm: MainViewModel, onDismiss: () -> Unit) {
                 }
             }
 
-            Button(onClick = onDismiss, modifier = Modifier.fillMaxWidth().padding(top = 12.dp), shape = RoundedCornerShape(10.dp)) {
-                Icon(Icons.Rounded.Check, null, Modifier.size(17.dp))
-                Text("  Сохранить профиль", fontWeight = FontWeight.Bold)
-            }
-            OutlinedButton(onClick = { vm.resetProfileImages() }, modifier = Modifier.fillMaxWidth().padding(top = 9.dp), shape = RoundedCornerShape(10.dp)) {
-                Text("Сбросить изображения", fontSize = 12.sp)
-            }
+            AppButton("Сохранить профиль", Modifier.fillMaxWidth().padding(top = 12.dp), onClick = onDismiss)
+            AppGhostButton("Сбросить изображения", Modifier.fillMaxWidth().padding(top = 9.dp)) { vm.resetProfileImages() }
         }
     }
 }
