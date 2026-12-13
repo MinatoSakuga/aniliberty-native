@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="top.aniliberty.app.ProfileRulesTest" tests="8" skipped="0" failures="0" errors="0" timestamp="2026-12-13T13:15:18" hostname="e2b.local" time="0.04">
+  <properties/>
+  <testcase name="statsSplitsNightAndMorning" classname="top.aniliberty.app.ProfileRulesTest" time="0.023"/>
+  <testcase name="framesUnlockByProgress" classname="top.aniliberty.app.ProfileRulesTest" time="0.004"/>
+  <testcase name="scoreToNextIsNonNegative" classname="top.aniliberty.app.ProfileRulesTest" time="0.0"/>
+  <testcase name="badgesUnlockByThresholds" classname="top.aniliberty.app.ProfileRulesTest" time="0.006"/>
+  <testcase name="weekRunCountsOneTitleInSevenDays" classname="top.aniliberty.app.ProfileRulesTest" time="0.003"/>
+  <testcase name="statsCountsOpenedWatchedAndFavorites" classname="top.aniliberty.app.ProfileRulesTest" time="0.001"/>
+  <testcase name="streakCountsConsecutiveDays" classname="top.aniliberty.app.ProfileRulesTest" time="0.001"/>
+  <testcase name="levelTitleScalesWithLevel" classname="top.aniliberty.app.ProfileRulesTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

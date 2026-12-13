@@ -49,6 +49,16 @@ import top.aniliberty.app.MainViewModel
                         Icon(Icons.Rounded.ChevronRight, null, Modifier.size(18.dp), tint = TextDim)
                     }
                 }
+                if (auth.profile != null) SettingsLinkRow("Удалить аккаунт", "Удаление учётной записи — в профиле на aniliberty.top") {
+                    if (!top.aniliberty.app.ui.openExternal(context, "https://aniliberty.top")) vm.repo.message("Не удалось открыть браузер")
+                }
+                SettingsLabel("ДОКУМЕНТЫ")
+                SettingsLinkRow("Политика конфиденциальности", "Как обрабатываются ваши данные") {
+                    if (!top.aniliberty.app.ui.openExternal(context, "https://minatosakuga.github.io/aniliberty-native/privacy.html")) vm.repo.message("Не удалось открыть браузер")
+                }
+                SettingsLinkRow("Пользовательское соглашение", "Условия использования приложения") {
+                    if (!top.aniliberty.app.ui.openExternal(context, "https://minatosakuga.github.io/aniliberty-native/terms.html")) vm.repo.message("Не удалось открыть браузер")
+                }
             }
             item {
                 SettingsLabel("ТЕМА")
@@ -104,5 +114,6 @@ import top.aniliberty.app.MainViewModel
     if (clear) AlertDialog(onDismissRequest = { clear = false }, containerColor = SurfaceDark, titleContentColor = TextPrimary, textContentColor = TextSecondary, title = { Text("Начать с чистого листа?", color = TextPrimary) }, text = { Text("Гостевые коллекции и история будут удалены с этого устройства. Настройки останутся.") }, confirmButton = { TextButton(onClick = { vm.repo.clearGuestData(false); clear = false }) { Text("Очистить") } }, dismissButton = { TextButton(onClick = { clear = false }) { Text("Отмена") } })
 }
 @Composable private fun SettingsLabel(text: String) { Text(text, color = MaterialTheme.colorScheme.primary, fontSize = 10.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 16.dp, bottom = 7.dp)) }
+@Composable private fun SettingsLinkRow(title: String, subtitle: String, onClick: () -> Unit) { Surface(onClick = onClick, color = Color.Transparent, contentColor = TextPrimary) { Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f).padding(end = 15.dp)) { Text(title, fontSize = 13.sp, fontWeight = FontWeight.SemiBold); Text(subtitle, color = TextSecondary, fontSize = 10.sp, modifier = Modifier.padding(top = 5.dp)) }; Icon(Icons.Rounded.ChevronRight, null, Modifier.size(18.dp), tint = TextDim) } } }
 @Composable private fun SettingsRow(title: String, subtitle: String, checked: Boolean, change: (Boolean) -> Unit) { Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f).padding(end = 15.dp)) { Text(title, fontSize = 13.sp, fontWeight = FontWeight.SemiBold); Text(subtitle, color = TextSecondary, fontSize = 10.sp, modifier = Modifier.padding(top = 5.dp)) }; Switch(checked, change) } }
 @Composable private fun SettingsAction(title: String, icon: androidx.compose.ui.graphics.vector.ImageVector, action: () -> Unit) { Surface(onClick = action, color = Color.Transparent, contentColor = TextPrimary) { Row(Modifier.fillMaxWidth().padding(vertical = 15.dp), verticalAlignment = Alignment.CenterVertically) { Icon(icon, null, Modifier.size(19.dp), tint = TextSecondary); Text(title, fontSize = 13.sp, modifier = Modifier.padding(start = 12.dp)) } } }

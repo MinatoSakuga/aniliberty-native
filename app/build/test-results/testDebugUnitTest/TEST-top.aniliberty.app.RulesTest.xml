@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="top.aniliberty.app.RulesTest" tests="18" skipped="0" failures="0" errors="0" timestamp="2026-12-13T13:15:18" hostname="e2b.local" time="0.234">
+  <properties/>
+  <testcase name="profileScoreRewardsCollectionsAndPenalizesAbandoned" classname="top.aniliberty.app.RulesTest" time="0.0"/>
+  <testcase name="episodeFingerprintsDetectNewEpisodesWithoutFirstRunSpam" classname="top.aniliberty.app.RulesTest" time="0.002"/>
+  <testcase name="snapshotBundleParsesAndContainsCyberpunk" classname="top.aniliberty.app.RulesTest" time="0.21"/>
+  <testcase name="collectionTabsKeepSavedOrderAppendMissingAndDropUnknown" classname="top.aniliberty.app.RulesTest" time="0.0"/>
+  <testcase name="explicitSearchIncludesAdultMatches" classname="top.aniliberty.app.RulesTest" time="0.0"/>
+  <testcase name="episodeQualityFallbacks" classname="top.aniliberty.app.RulesTest" time="0.001"/>
+  <testcase name="syncPreservesKnownLocalAddOrder" classname="top.aniliberty.app.RulesTest" time="0.001"/>
+  <testcase name="mergeWithoutServerOrderPreservesKnownAndPrependsUnknown" classname="top.aniliberty.app.RulesTest" time="0.0"/>
+  <testcase name="favoriteDisplayDirectionTogglesAndPersists" classname="top.aniliberty.app.RulesTest" time="0.002"/>
+  <testcase name="voiceActorsComeOnlyFromVoicingMembers" classname="top.aniliberty.app.RulesTest" time="0.001"/>
+  <testcase name="doubleTapSeekClampsToBoundaries" classname="top.aniliberty.app.RulesTest" time="0.0"/>
+  <testcase name="favoritesNewestFirstLocalAddAndRemove" classname="top.aniliberty.app.RulesTest" time="0.0"/>
+  <testcase name="firstNotificationBaselineDoesNotSpamHistory" classname="top.aniliberty.app.RulesTest" time="0.001"/>
+  <testcase name="openingSkipRespectsBoundaries" classname="top.aniliberty.app.RulesTest" time="0.0"/>
+  <testcase name="releasedEpisodesAreSortedAndComplete" classname="top.aniliberty.app.RulesTest" time="0.002"/>
+  <testcase name="parsesPolymorphicCollections" classname="top.aniliberty.app.RulesTest" time="0.008"/>
+  <testcase name="adultContentIsVisibleByDefault" classname="top.aniliberty.app.RulesTest" time="0.0"/>
+  <testcase name="openedEpisodeGetsCheckmarkEvenBeforeCompletion" classname="top.aniliberty.app.RulesTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

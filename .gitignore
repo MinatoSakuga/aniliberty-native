@@ -1,15 +1,1 @@
-.gradle/
-build/
-*.iml
-local.properties
-.idea/
-.DS_Store
-captures/
-.externalNativeBuild/
-.cxx/
-.kotlin/
-.toolchain/
-*.apk
-*.aab
-*.ap_
-*.dex
+signing/upload.keystore

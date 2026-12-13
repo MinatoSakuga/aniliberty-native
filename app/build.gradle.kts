@@ -12,8 +12,8 @@ android {
         applicationId = "top.aniliberty.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 25
-        versionName = "2.0.8"
+        versionCode = 26
+        versionName = "2.0.9"
         vectorDrawables.useSupportLibrary = true
     }
     signingConfigs {
@@ -23,11 +23,18 @@ android {
             keyAlias = "androiddebugkey"
             keyPassword = "android"
         }
+        create("release") {
+            storeFile = rootProject.file("signing/upload.keystore")
+            storePassword = "rustore2026"
+            keyAlias = "aniliberty-upload"
+            keyPassword = "rustore2026"
+        }
     }
     buildTypes {
         release {
-            isMinifyEnabled = true
-            isShrinkResources = true
+            isMinifyEnabled = false
+            isShrinkResources = false
+            signingConfig = signingConfigs.getByName("release")
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
