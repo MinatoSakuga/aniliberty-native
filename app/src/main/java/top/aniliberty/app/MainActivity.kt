@@ -104,7 +104,7 @@ private fun AppRoot(vm: MainViewModel, incoming: MutableStateFlow<Int?>) {
             AnimatedContent(
                 targetState = screen,
                 transitionSpec = {
-                    (fadeIn(tween(260, easing = IosEasing)) + scaleIn(initialScale = .992f, animationSpec = tween(320, easing = IosEasing))) togetherWith fadeOut(tween(190))
+                    (fadeIn(tween(320, easing = IosEasing)) + scaleIn(initialScale = .955f, animationSpec = tween(430, easing = IosEasing))) togetherWith (fadeOut(tween(220)) + scaleOut(targetScale = 1.035f, animationSpec = tween(360, easing = IosEasing)))
                 },
                 modifier = Modifier.fillMaxSize(),
                 label = "tab"
@@ -120,13 +120,13 @@ private fun AppRoot(vm: MainViewModel, incoming: MutableStateFlow<Int?>) {
             }
         }
 
-        // Релиз поверх вкладок: выезд справа с мягким «уходом» страницы — стек iOS.
+        // Релиз поверх вкладок: непрозрачная страница выезжает сбоку — стек iOS.
         AnimatedVisibility(
             visible = detail != null,
-            enter = slideInHorizontally(tween(430, easing = IosEasing)) { it } + fadeIn(tween(300, delayMillis = 90)),
-            exit = slideOutHorizontally(tween(410, easing = IosEasing)) { it } + fadeOut(tween(260)),
-            modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
-        ) { detail?.let { DetailScreen(vm, it) } }
+            enter = slideInHorizontally(tween(430, easing = IosEasing)) { it },
+            exit = slideOutHorizontally(tween(410, easing = IosEasing)) { it },
+            modifier = Modifier.fillMaxSize()
+        ) { detail?.let { Box(Modifier.fillMaxSize().background(Bg).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))) { DetailScreen(vm, it) } } }
 
         // Нижняя плавно уезжает при открытии релиза/плеера.
         AnimatedVisibility(
@@ -148,18 +148,18 @@ private fun AppRoot(vm: MainViewModel, incoming: MutableStateFlow<Int?>) {
                 Column(Modifier.padding(28.dp), horizontalAlignment = Alignment.CenterHorizontally) { CircularProgressIndicator(); Text("Открываем плеер…", color = TextPrimary, fontSize = 12.sp, modifier = Modifier.padding(top = 14.dp)) }
             }
         }
-        // Плеер выезжает снизу на всю ширину — полноэкранная модалка.
+        // Плеер выезжает снизу на всю ширину — непрозрачная полноэкранная модалка.
         AnimatedVisibility(
             visible = player != null,
-            enter = slideInVertically(tween(440, easing = IosEasing)) { it } + fadeIn(tween(320)),
-            exit = slideOutVertically(tween(330, easing = IosEasing)) { it } + fadeOut(tween(230))
-        ) { player?.let { PlayerScreen(vm, it) } }
+            enter = slideInVertically(tween(430, easing = IosEasing)) { it },
+            exit = slideOutVertically(tween(340, easing = IosEasing)) { it }
+        ) { player?.let { Box(Modifier.fillMaxSize().background(Color.Black)) { PlayerScreen(vm, it) } } }
 
         // Экран входа при запуске — поверх приложения, с плавным растворением.
         AnimatedVisibility(
             visible = !entered,
-            enter = fadeIn(tween(380)) + scaleIn(initialScale = .975f, animationSpec = tween(440, easing = IosEasing)),
-            exit = fadeOut(tween(320)) + scaleOut(targetScale = 1.015f, animationSpec = tween(380, easing = IosEasing)),
+            enter = fadeIn(tween(420)) + slideInVertically(tween(460, easing = IosEasing)) { it / 14 } + scaleIn(initialScale = .97f, animationSpec = tween(460, easing = IosEasing)),
+            exit = fadeOut(tween(340)) + scaleOut(targetScale = 1.02f, animationSpec = tween(400, easing = IosEasing)),
             modifier = Modifier.fillMaxSize()
         ) { LoginScreen(vm) { gateSkipped = true } }
     }

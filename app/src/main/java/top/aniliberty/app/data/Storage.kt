@@ -15,9 +15,9 @@ import javax.crypto.spec.GCMParameterSpec
 @Serializable data class Settings(
     val accent: String = "red",
     val themeMode: String = "dark",
-    val catalogGrid: Boolean = true,
-    val libraryGrid: Boolean = true,
-    val scheduleGrid: Boolean = true,
+    val catalogGrid: Boolean = false,
+    val libraryGrid: Boolean = false,
+    val scheduleGrid: Boolean = false,
     val hideAdult: Boolean = false,
     val skipOpening: Boolean = false,
     val reduceMotion: Boolean = false,
@@ -28,7 +28,8 @@ import javax.crypto.spec.GCMParameterSpec
     val installedAt: Long = 0L,
     val statTitles: Int = 0,
     val statOpened: Int = 0,
-    val statMinutes: Long = 0L
+    val statMinutes: Long = 0L,
+    val uiVersion: Int = 2
 )
 
 @Serializable data class LocalProfile(
@@ -64,6 +65,8 @@ class LocalStore(private val context: Context) {
     val notificationDiagnostics = MutableStateFlow(readDiagnostics())
     init {
         if (settings.value.installedAt <= 0L) updateSettings { it.copy(installedAt = System.currentTimeMillis()) }
+        // v2.0.2: список по умолчанию в каталоге/расписании/избранном, избранное — сначала новые.
+        if (settings.value.uiVersion < 2) updateSettings { it.copy(catalogGrid = false, libraryGrid = false, scheduleGrid = false, favoritesNewestFirst = true, uiVersion = 2) }
     }
     fun updateSettings(transform: (Settings) -> Settings) {
         val next = transform(settings.value)
