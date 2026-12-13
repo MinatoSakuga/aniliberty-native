@@ -159,7 +159,7 @@ import top.aniliberty.app.data.*
                             Text("Серия ${request.episode.number}${request.episode.name?.let { " · $it" } ?: ""}", color = Color.White.copy(alpha = .7f), fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                         Box {
-                            TextButton(onClick = { speedMenu = true }) { Text("${speed}x", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold) }
+                            TextButton(onClick = { speedMenu = true }) { Text("${speed}x".uppercase(), color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.5.sp) }
                             DropdownMenu(speedMenu, { speedMenu = false }) { listOf(0.75f, 1f, 1.25f, 1.5f, 2f).forEach { s -> DropdownMenuItem(text = { Text("${s}x${if (s == speed) " ✓" else ""}") }, onClick = { speedMenu = false; speed = s; player.setPlaybackSpeed(s) }) } }
                         }
                         Box {

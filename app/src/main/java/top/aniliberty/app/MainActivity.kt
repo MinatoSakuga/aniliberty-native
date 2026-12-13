@@ -45,7 +45,8 @@ import java.io.File
 class MainActivity : ComponentActivity() {
     private val incoming = MutableStateFlow<Int?>(null)
     override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState); enableEdgeToEdge(); incoming.value = intent?.getIntExtra("release_id", -1)?.takeIf { it > 0 }
+        super.onCreate(savedInstanceState)
+        top.aniliberty.app.notifications.EpisodeNotifications.clearTray(this); enableEdgeToEdge(); incoming.value = intent?.getIntExtra("release_id", -1)?.takeIf { it > 0 }
         setContent {
             val vm: MainViewModel = viewModel(); val settings by vm.repo.settings.collectAsStateWithLifecycle(); val player by vm.player.collectAsStateWithLifecycle()
             DisposableEffect(player != null) {

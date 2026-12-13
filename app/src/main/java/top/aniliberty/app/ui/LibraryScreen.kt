@@ -61,14 +61,14 @@ fun LibraryScreen(vm: MainViewModel) {
             onOrder = { order -> vm.repo.store.updateSettings { it.copy(tabOrder = order) } }
         )
 
-        Row(Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(
                 if (favoriteSelected) "Избранное" else activeKind?.title ?: "Коллекции",
                 color = TextPrimary, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f)
             )
             if (favoriteSelected) TextButton(onClick = vm::toggleFavoriteDirection, contentPadding = PaddingValues(horizontal = 6.dp)) {
                 Icon(if (settings.favoritesNewestFirst) Icons.Rounded.ArrowDownward else Icons.Rounded.ArrowUpward, null, Modifier.size(15.dp), tint = MaterialTheme.colorScheme.primary)
-                Text(if (settings.favoritesNewestFirst) " Сначала новые" else " Сначала старые", color = MaterialTheme.colorScheme.primary, fontSize = 11.sp)
+                Text((if (settings.favoritesNewestFirst) " Сначала новые" else " Сначала старые").uppercase(), color = MaterialTheme.colorScheme.primary, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.5.sp)
             }
             ViewToggle(settings.libraryGrid) { grid -> vm.repo.store.updateSettings { it.copy(libraryGrid = grid) } }
         }

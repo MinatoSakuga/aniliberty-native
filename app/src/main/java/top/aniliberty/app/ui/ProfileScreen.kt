@@ -115,7 +115,7 @@ fun ProfileScreen(vm: MainViewModel) {
         if (profile == null) {
             item {
                 Button(onClick = vm::openLogin, modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp).offset(y = (-26).dp), shape = RoundedCornerShape(12.dp)) {
-                    Text("Войти в AniLiberty")
+                    Text("ВОЙТИ В ANILIBERTY", fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp)
                 }
             }
         }
@@ -173,7 +173,7 @@ fun ProfileScreen(vm: MainViewModel) {
         item {
             Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("История", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                TextButton(onClick = { vm.navigate(Screen.HISTORY) }) { Text("Вся", fontSize = 11.sp) }
+                TextButton(onClick = { vm.navigate(Screen.HISTORY) }) { Text("ВСЯ", fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.5.sp) }
             }
             if (history.isEmpty()) {
                 Text("Начните смотреть — прогресс и статистика появятся здесь.", color = TextSecondary, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
@@ -200,8 +200,8 @@ fun ProfileScreen(vm: MainViewModel) {
         containerColor = SurfaceDark, titleContentColor = TextPrimary, textContentColor = TextSecondary,
         title = { Text("Выйти из аккаунта?") },
         text = { Text("Данные останутся в AniLiberty. Вернётся гостевой профиль.") },
-        confirmButton = { TextButton(onClick = { confirmLogout = false; vm.repo.logout() }) { Text("Выйти") } },
-        dismissButton = { TextButton(onClick = { confirmLogout = false }) { Text("Отмена") } }
+        confirmButton = { TextButton(onClick = { confirmLogout = false; vm.repo.logout() }) { Text("ВЫЙТИ", fontWeight = FontWeight.Bold) } },
+        dismissButton = { TextButton(onClick = { confirmLogout = false }) { Text("ОТМЕНА", fontWeight = FontWeight.Bold) } }
     )
 }
 

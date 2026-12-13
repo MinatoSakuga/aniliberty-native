@@ -46,7 +46,7 @@ fun ProfileEditSheet(vm: MainViewModel, onDismiss: () -> Unit) {
             Text("Редактирование профиля", style = MaterialTheme.typography.titleLarge)
 
             // ---- cover preview: action buttons at the TOP ----
-            Box(Modifier.fillMaxWidth().padding(top = 14.dp).height(132.dp).clip(RoundedCornerShape(10.dp))) {
+            Box(Modifier.fillMaxWidth().padding(top = 10.dp).height(132.dp).clip(RoundedCornerShape(10.dp))) {
                 if (local.coverPath != null) Artwork(Uri.fromFile(File(local.coverPath!!)).toString(), 0, Modifier.fillMaxSize())
                 else CoverArt(local.coverStyle.coerceIn(0, 4), Modifier.fillMaxSize())
                 Row(Modifier.align(Alignment.TopEnd).padding(8.dp), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
@@ -56,7 +56,7 @@ fun ProfileEditSheet(vm: MainViewModel, onDismiss: () -> Unit) {
             }
 
             // ---- avatar with pencil badge ----
-            Row(Modifier.fillMaxWidth().padding(top = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 AvatarStack(
                     avatarUrl = local.avatarPath?.let { Uri.fromFile(File(it)).toString() } ?: imageUrl(auth.profile?.avatar),
                     xpProgress = Rules.levelProgress(score),
@@ -78,7 +78,7 @@ fun ProfileEditSheet(vm: MainViewModel, onDismiss: () -> Unit) {
                 label = { Text("Имя") },
                 singleLine = true,
                 shape = RoundedCornerShape(10.dp),
-                modifier = Modifier.fillMaxWidth().padding(top = 16.dp)
+                modifier = Modifier.fillMaxWidth().padding(top = 12.dp)
             )
             OutlinedTextField(
                 value = local.about,
@@ -118,7 +118,7 @@ fun ProfileEditSheet(vm: MainViewModel, onDismiss: () -> Unit) {
                 }
             }
 
-            Button(onClick = onDismiss, modifier = Modifier.fillMaxWidth().padding(top = 16.dp), shape = RoundedCornerShape(10.dp)) {
+            Button(onClick = onDismiss, modifier = Modifier.fillMaxWidth().padding(top = 12.dp), shape = RoundedCornerShape(10.dp)) {
                 Icon(Icons.Rounded.Check, null, Modifier.size(17.dp))
                 Text("  Сохранить профиль", fontWeight = FontWeight.Bold)
             }

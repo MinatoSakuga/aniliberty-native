@@ -60,10 +60,10 @@ fun Brand(modifier: Modifier = Modifier) {
 
 @Composable
 fun PageTitle(title: String, subtitle: String? = null, action: @Composable (() -> Unit)? = null) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.headlineMedium)
-            if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodySmall, color = TextSecondary, modifier = Modifier.padding(top = 5.dp))
+            if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodySmall, color = TextSecondary, modifier = Modifier.padding(top = 3.dp))
         }
         action?.invoke()
     }
@@ -71,10 +71,10 @@ fun PageTitle(title: String, subtitle: String? = null, action: @Composable (() -
 
 @Composable
 fun SectionHeading(title: String, action: String? = null, onClick: (() -> Unit)? = null) {
-    Row(Modifier.fillMaxWidth().padding(top = 23.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
         if (action != null) TextButton(onClick = { onClick?.invoke() }, contentPadding = PaddingValues(horizontal = 4.dp)) {
-            Text(action, fontSize = 11.sp)
+            Text(action.uppercase(), fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.5.sp, color = MaterialTheme.colorScheme.primary)
             Icon(Icons.Rounded.ChevronRight, null, Modifier.size(15.dp))
         }
     }
@@ -89,7 +89,31 @@ fun EmptyState(icon: ImageVector, title: String, text: String, button: String? =
         Spacer(Modifier.height(17.dp))
         Text(title, style = MaterialTheme.typography.titleMedium)
         Text(text, color = TextSecondary, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 9.dp))
-        if (button != null) Button(onClick = { action?.invoke() }, modifier = Modifier.padding(top = 18.dp)) { Text(button) }
+        if (button != null) AppButton(button, Modifier.padding(top = 14.dp), onClick = { action?.invoke() })
+    }
+}
+
+/** Плоские кнопки и чипы в стиле AniLibrix: скругление 5dp, ЗАГЛАВНЫЕ, жирные. */
+val FlatShape = RoundedCornerShape(5.dp)
+
+@Composable
+fun AppChip(text: String, selected: Boolean = false, modifier: Modifier = Modifier, onClick: () -> Unit = {}) {
+    Surface(onClick = onClick, shape = FlatShape, color = if (selected) MaterialTheme.colorScheme.primary else SurfaceHigh, contentColor = if (selected) MaterialTheme.colorScheme.onPrimary else TextSecondary, modifier = modifier) {
+        Text(text.uppercase(), fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.5.sp, modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp))
+    }
+}
+
+@Composable
+fun AppButton(text: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
+    Button(onClick = onClick, enabled = enabled, modifier = modifier.height(42.dp), shape = FlatShape, contentPadding = PaddingValues(horizontal = 18.dp)) {
+        Text(text.uppercase(), fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.7.sp)
+    }
+}
+
+@Composable
+fun AppGhostButton(text: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
+    OutlinedButton(onClick = onClick, enabled = enabled, modifier = modifier.height(42.dp), shape = FlatShape, contentPadding = PaddingValues(horizontal = 18.dp)) {
+        Text(text.uppercase(), fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.7.sp)
     }
 }
 
@@ -150,7 +174,7 @@ private fun CardInfo(release: Release, episodes: Int, favorite: Boolean, onEpiso
         if (list && release.genres.isNotEmpty()) Text(release.genres.take(2).joinToString(" · ") { it.name }, color = TextDim, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 5.dp))
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 5.dp)) {
             TextButton(onClick = onEpisodes, contentPadding = PaddingValues(horizontal = 0.dp, vertical = 2.dp), modifier = Modifier.height(30.dp)) {
-                Icon(Icons.Rounded.VideoLibrary, null, Modifier.size(13.dp)); Spacer(Modifier.width(5.dp)); Text(if (episodes > 0) "Все $episodes" else "Серии", fontSize = 10.sp)
+                Icon(Icons.Rounded.VideoLibrary, null, Modifier.size(13.dp)); Spacer(Modifier.width(5.dp)); Text((if (episodes > 0) "Все $episodes" else "Серии").uppercase(), fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.4.sp)
             }
             Spacer(Modifier.weight(1f))
             IconButton(onClick = onFavorite, modifier = Modifier.size(30.dp)) {
@@ -206,7 +230,7 @@ fun NativeBack(title: String, onBack: () -> Unit, action: @Composable (() -> Uni
 
 @Composable
 fun AppFooter() {
-    Column(Modifier.fillMaxWidth().padding(vertical = 28.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(Modifier.fillMaxWidth().padding(vertical = 18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Brand(Modifier.size(21.dp))
         Text("AniLiberty", color = TextDim, fontSize = 10.sp, modifier = Modifier.padding(top = 6.dp))
     }

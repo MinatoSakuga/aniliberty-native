@@ -44,7 +44,7 @@ import java.util.Locale
             PageTitle("Расписание", "Новые серии. Знакомые вселенные.", action = {
                 ViewToggle(grid) { vm.toggleScheduleView() }
             })
-            Row(Modifier.fillMaxWidth().padding(bottom = 15.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 names.forEachIndexed { index, name ->
                     val date = monday.plusDays(index.toLong())
                     Surface(onClick = { vm.selectDay(index) }, shape = RoundedCornerShape(14.dp), color = if (selected == index) MaterialTheme.colorScheme.primary else SurfaceDark, border = if (date == LocalDate.now() && selected != index) BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = .5f)) else null, modifier = Modifier.weight(1f).height(66.dp)) {
@@ -62,7 +62,7 @@ import java.util.Locale
             modifier = Modifier.weight(1f),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(if (grid) 12.dp else 2.dp),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 120.dp)
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 120.dp)
         ) {
             item(span = { GridItemSpan(3) }) {
                 Row(Modifier.fillMaxWidth().padding(bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -99,8 +99,8 @@ private fun ScheduleTile(release: Release, entry: ScheduleItem, reminded: Boolea
         )
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 2.dp)) {
             Text(
-                if (Rules.releasedEpisodes(detail).isNotEmpty()) "Все ${Rules.releasedEpisodes(detail).size}" else "Серии",
-                fontSize = 9.sp, fontWeight = FontWeight.SemiBold, color = TextSecondary,
+                (if (Rules.releasedEpisodes(detail).isNotEmpty()) "Все ${Rules.releasedEpisodes(detail).size}" else "Серии").uppercase(),
+                fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.4.sp, color = TextSecondary,
                 modifier = Modifier.clickable { vm.openEpisodes(release.id) }.padding(end = 6.dp)
             )
             Spacer(Modifier.weight(1f))
@@ -127,7 +127,7 @@ private fun ScheduleRow(release: Release, entry: ScheduleItem, reminded: Boolean
             )
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 3.dp)) {
                 TextButton(onClick = { vm.openEpisodes(release.id) }, contentPadding = PaddingValues(horizontal = 0.dp, vertical = 2.dp), modifier = Modifier.height(30.dp)) {
-                    Icon(Icons.Rounded.VideoLibrary, null, Modifier.size(13.dp)); Spacer(Modifier.width(5.dp)); Text(if (Rules.releasedEpisodes(detail).isNotEmpty()) "Все ${Rules.releasedEpisodes(detail).size} серии" else "Серии", fontSize = 10.sp)
+                    Icon(Icons.Rounded.VideoLibrary, null, Modifier.size(13.dp)); Spacer(Modifier.width(5.dp)); Text((if (Rules.releasedEpisodes(detail).isNotEmpty()) "Все ${Rules.releasedEpisodes(detail).size} серии" else "Серии").uppercase(), fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.4.sp)
                 }
                 Spacer(Modifier.weight(1f))
                 NotificationBell(reminded, hasUpdate, { vm.repo.toggleReminder(release.id) })

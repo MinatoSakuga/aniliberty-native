@@ -43,7 +43,7 @@ import top.aniliberty.app.MainViewModel
             item {
                 SettingsLabel("АККАУНТ")
                 Surface(onClick = { if (auth.profile == null) vm.openLogin() else vm.navigate(top.aniliberty.app.Screen.PROFILE) }, color = Color.Transparent, contentColor = TextPrimary) {
-                    Row(Modifier.fillMaxWidth().padding(vertical = 15.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Rounded.Person, null, Modifier.size(20.dp), tint = TextSecondary)
                         Text(auth.profile?.displayName ?: "Войти в AniLiberty", modifier = Modifier.weight(1f).padding(start = 12.dp), fontSize = 13.sp)
                         Icon(Icons.Rounded.ChevronRight, null, Modifier.size(18.dp), tint = TextDim)
@@ -54,7 +54,7 @@ import top.aniliberty.app.MainViewModel
                 SettingsLabel("ТЕМА")
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                     listOf("dark" to "Тёмная", "light" to "Светлая").forEach { (key, title) ->
-                        FilterChip(selected = settings.themeMode == key, onClick = { vm.repo.store.updateSettings { it.copy(themeMode = key) } }, label = { Text(title) }, modifier = Modifier.weight(1f))
+                        AppChip(title, selected = settings.themeMode == key, onClick = { vm.repo.store.updateSettings { it.copy(themeMode = key) } }, modifier = Modifier.weight(1f))
                     }
                 }
                 SettingsLabel("АКЦЕНТ")
@@ -86,8 +86,8 @@ import top.aniliberty.app.MainViewModel
                 }
                 if (settings.notifications) {
                     Row(Modifier.fillMaxWidth().padding(vertical = 9.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FilterChip(selected = !settings.notifyAll, onClick = { vm.repo.store.updateSettings { it.copy(notifyAll = false) } }, label = { Text("Мои коллекции") })
-                        FilterChip(selected = settings.notifyAll, onClick = { vm.repo.store.updateSettings { it.copy(notifyAll = true) } }, label = { Text("Все новинки") })
+                        AppChip("Мои коллекции", selected = !settings.notifyAll, onClick = { vm.repo.store.updateSettings { it.copy(notifyAll = false) } })
+                        AppChip("Все новинки", selected = settings.notifyAll, onClick = { vm.repo.store.updateSettings { it.copy(notifyAll = true) } })
                     }
                 }
             }
@@ -103,6 +103,6 @@ import top.aniliberty.app.MainViewModel
     if (about) AlertDialog(onDismissRequest = { about = false }, containerColor = SurfaceDark, titleContentColor = TextPrimary, textContentColor = TextSecondary, title = { Text("AniLiberty", color = TextPrimary) }, text = { Text("Нативное приложение на Kotlin и Jetpack Compose. Видео — Media3 ExoPlayer. Каталог, аккаунт и серии — AniLiberty API V1.\n\nВход выполняется напрямую на aniliberty.top. Пароль не сохраняется; токен защищён Android Keystore. Проект не связан с командой AniLiberty.") }, confirmButton = { TextButton(onClick = { about = false }) { Text("Понятно") } })
     if (clear) AlertDialog(onDismissRequest = { clear = false }, containerColor = SurfaceDark, titleContentColor = TextPrimary, textContentColor = TextSecondary, title = { Text("Начать с чистого листа?", color = TextPrimary) }, text = { Text("Гостевые коллекции и история будут удалены с этого устройства. Настройки останутся.") }, confirmButton = { TextButton(onClick = { vm.repo.clearGuestData(false); clear = false }) { Text("Очистить") } }, dismissButton = { TextButton(onClick = { clear = false }) { Text("Отмена") } })
 }
-@Composable private fun SettingsLabel(text: String) { Text(text, color = MaterialTheme.colorScheme.primary, fontSize = 10.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 24.dp, bottom = 7.dp)) }
-@Composable private fun SettingsRow(title: String, subtitle: String, checked: Boolean, change: (Boolean) -> Unit) { Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f).padding(end = 15.dp)) { Text(title, fontSize = 13.sp, fontWeight = FontWeight.SemiBold); Text(subtitle, color = TextSecondary, fontSize = 10.sp, modifier = Modifier.padding(top = 5.dp)) }; Switch(checked, change) } }
+@Composable private fun SettingsLabel(text: String) { Text(text, color = MaterialTheme.colorScheme.primary, fontSize = 10.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 16.dp, bottom = 7.dp)) }
+@Composable private fun SettingsRow(title: String, subtitle: String, checked: Boolean, change: (Boolean) -> Unit) { Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f).padding(end = 15.dp)) { Text(title, fontSize = 13.sp, fontWeight = FontWeight.SemiBold); Text(subtitle, color = TextSecondary, fontSize = 10.sp, modifier = Modifier.padding(top = 5.dp)) }; Switch(checked, change) } }
 @Composable private fun SettingsAction(title: String, icon: androidx.compose.ui.graphics.vector.ImageVector, action: () -> Unit) { Surface(onClick = action, color = Color.Transparent, contentColor = TextPrimary) { Row(Modifier.fillMaxWidth().padding(vertical = 15.dp), verticalAlignment = Alignment.CenterVertically) { Icon(icon, null, Modifier.size(19.dp), tint = TextSecondary); Text(title, fontSize = 13.sp, modifier = Modifier.padding(start = 12.dp)) } } }

@@ -2,6 +2,9 @@
 
 package top.aniliberty.app.ui
 
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.unit.dp
+
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -147,7 +150,7 @@ private val typo = Typography(
         inverseSurface = Color(0xFF2A2B30), inverseOnSurface = Color(0xFFF2F2F5)
     )
     CompositionLocalProvider(LocalAppPalette provides palette) {
-        MaterialTheme(colorScheme = scheme, typography = typo) {
+        MaterialTheme(colorScheme = scheme, typography = typo, shapes = Shapes(small = RoundedCornerShape(5.dp), medium = RoundedCornerShape(5.dp), large = RoundedCornerShape(8.dp))) {
             CompositionLocalProvider(LocalContentColor provides palette.text, content = content)
         }
     }
