@@ -28,7 +28,7 @@ data class CatalogFilter(val genres: Set<Int> = emptySet(), val type: String = "
 data class HomeState(val latest: List<Int>, val popular: List<Int>, val hero: List<Int>, val schedule: List<ScheduleItem>, val genres: List<Genre>, val loading: Boolean = true, val offline: Boolean = false)
 data class CatalogState(val ids: List<Int> = emptyList(), val total: Int = 0, val page: Int = 1, val pages: Int = 1, val loading: Boolean = false, val offline: Boolean = false, val filter: CatalogFilter = CatalogFilter())
 data class SearchState(val query: String = "", val ids: List<Int> = emptyList(), val loading: Boolean = false, val remote: Boolean = false)
-data class AuthState(val profile: Profile? = null, val busy: Boolean = false, val error: String = "", val otp: OtpUi? = null, val socialPending: Boolean = false, val socialUrl: String? = null)
+data class AuthState(val profile: Profile? = null, val busy: Boolean = false, val error: String = "", val otp: OtpUi? = null, val socialPending: Boolean = false, val socialUrl: String? = null, val ready: Boolean = true)
 data class OtpUi(val code: String, val deviceId: String, val expiresAt: Long)
 data class SyncState(val running: Boolean = false, val failed: Set<String> = emptySet(), val lastSuccess: Long = 0) {
     val label: String get() = when { running -> "Обновляем…"; failed.size == 3 -> "Нет связи. Повторим автоматически."; failed.isNotEmpty() -> "Догружаем часть данных…"; lastSuccess > 0 -> "Обновлено автоматически"; else -> "Автосинхронизация включена" }
@@ -66,7 +66,7 @@ class Repository(val context: Context, val api: AniLibertyApi, val store: LocalS
     val home = _home.asStateFlow()
     private val _catalog = MutableStateFlow(CatalogState()); val catalog = _catalog.asStateFlow()
     private val _search = MutableStateFlow(SearchState()); val search = _search.asStateFlow()
-    private val _auth = MutableStateFlow(AuthState()); val auth = _auth.asStateFlow()
+    private val _auth = MutableStateFlow(AuthState(ready = false)); val auth = _auth.asStateFlow()
     private val _sync = MutableStateFlow(SyncState()); val sync = _sync.asStateFlow()
     private val _messages = MutableSharedFlow<String>(extraBufferCapacity = 8); val messages = _messages.asSharedFlow()
     val settings = store.settings
@@ -129,7 +129,7 @@ class Repository(val context: Context, val api: AniLibertyApi, val store: LocalS
         val job = scope.async {
             val ref = release(id)?.alias ?: id.toString()
             val result = api.release(ref)
-            if (result.episodes == null) throw IOException("API не вернул полный список серий")
+            if (result.episodes == null) throw IOException("Не удалось получить полный список серий")
             mergeDetail(result)
             cacheMutex.withLock { detailCache[id.toString()] = CachedDetail(_details.value.getValue(id), System.currentTimeMillis()) }
             scheduleCacheSave(); _details.value.getValue(id)
@@ -297,8 +297,8 @@ class Repository(val context: Context, val api: AniLibertyApi, val store: LocalS
         prefetch(ids)
     }
     private fun restoreSession() {
-        val saved = session.read() ?: return
-        scope.launch { try { val profile = api.profile("Bearer $saved"); token = saved; epoch++; _auth.value = AuthState(profile); _library.value = store.readLibrary(true); syncAccount() } catch (e: Exception) { if (e is HttpException && e.code() in listOf(401, 403)) { session.clear(); token = null }; _library.value = store.readLibrary(false) } }
+        val saved = session.read() ?: run { _auth.value = _auth.value.copy(ready = true); return }
+        scope.launch { try { val profile = api.profile("Bearer $saved"); token = saved; epoch++; _auth.value = AuthState(profile = profile); _library.value = store.readLibrary(true); syncAccount() } catch (e: Exception) { if (e is HttpException && e.code() in listOf(401, 403)) { session.clear(); token = null }; _library.value = store.readLibrary(false); _auth.value = _auth.value.copy(ready = true) } }
     }
     suspend fun login(login: String, password: String) {
         cancelAuth(); _auth.value = AuthState(busy = true)
@@ -306,7 +306,7 @@ class Repository(val context: Context, val api: AniLibertyApi, val store: LocalS
         catch (e: Exception) { _auth.value = AuthState(error = errorMessage(e)); throw e }
     }
     private suspend fun establish(value: String) {
-        if (value.isBlank()) throw IOException("API не вернул токен")
+        if (value.isBlank()) throw IOException("Не удалось войти")
         val profile = api.profile("Bearer $value")
         token = value; session.write(value); epoch++; progressQueue.clear(); store.clearAccountLibrary(); _library.value = LibraryState(); _auth.value = AuthState(profile); syncAccount()
     }

@@ -47,6 +47,7 @@ import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.HazeStyle
 import dev.chrisbanes.haze.haze
 import dev.chrisbanes.haze.hazeChild
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import top.aniliberty.app.player.PlayerScreen
 import top.aniliberty.app.ui.*
@@ -88,6 +89,9 @@ private fun AppRoot(vm: MainViewModel, incoming: MutableStateFlow<Int?>) {
     val showBottomBar = detail == null && player == null
     var gateSkipped by rememberSaveable { mutableStateOf(false) }
     val entered = auth.profile != null || gateSkipped
+    var splashDone by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(Unit) { delay(1050); splashDone = true }
+    val splashVisible = !auth.ready || !splashDone
 
     LaunchedEffect(Unit) { vm.repo.messages.collect { snackbar.showSnackbar(it) } }
     LaunchedEffect(Unit) { incoming.collect { id -> if (id != null) { gateSkipped = true; vm.openReleaseExtra(id); incoming.value = null } } }
@@ -155,13 +159,36 @@ private fun AppRoot(vm: MainViewModel, incoming: MutableStateFlow<Int?>) {
             exit = slideOutVertically(tween(340, easing = IosEasing)) { it }
         ) { player?.let { Box(Modifier.fillMaxSize().background(Color.Black)) { PlayerScreen(vm, it) } } }
 
-        // Экран входа при запуске — поверх приложения, с плавным растворением.
+        // Экран входа — только если нет сохранённого входа; сплэш его скрывает.
         AnimatedVisibility(
-            visible = !entered,
+            visible = !entered && !splashVisible,
             enter = fadeIn(tween(420)) + slideInVertically(tween(460, easing = IosEasing)) { it / 14 } + scaleIn(initialScale = .97f, animationSpec = tween(460, easing = IosEasing)),
             exit = fadeOut(tween(340)) + scaleOut(targetScale = 1.02f, animationSpec = tween(400, easing = IosEasing)),
             modifier = Modifier.fillMaxSize()
         ) { LoginScreen(vm) { gateSkipped = true } }
+
+        // Стартовая страница: логотип, название и полоска загрузки внизу.
+        AnimatedVisibility(
+            visible = splashVisible,
+            enter = fadeIn(tween(300)),
+            exit = fadeOut(tween(430, easing = IosEasing)),
+            modifier = Modifier.fillMaxSize()
+        ) { SplashScreen() }
+    }
+}
+
+@Composable
+private fun SplashScreen() {
+    Box(Modifier.fillMaxSize().background(Bg), contentAlignment = Alignment.Center) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Brand(Modifier.size(64.dp))
+            Text("AniLiberty", color = TextPrimary, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(top = 16.dp))
+            Text("Спасибо что выбираете нас", color = TextDim, fontSize = 9.sp, fontWeight = FontWeight.Medium, letterSpacing = 1.sp, modifier = Modifier.padding(top = 9.dp))
+        }
+        LinearProgressIndicator(
+            Modifier.fillMaxWidth().padding(horizontal = 64.dp).align(Alignment.BottomCenter).padding(bottom = 84.dp).height(3.dp).clip(RoundedCornerShape(2.dp)),
+            color = MaterialTheme.colorScheme.primary, trackColor = SurfaceHigh
+        )
     }
 }
 

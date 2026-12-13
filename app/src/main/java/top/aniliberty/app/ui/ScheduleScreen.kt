@@ -78,7 +78,6 @@ import java.util.Locale
                 else ScheduleRow(release, entry, reminded, update != null, details[release.id], vm)
             }
             if (items.isEmpty()) item(span = { GridItemSpan(3) }) { EmptyState(Icons.Rounded.Weekend, "День для других историй", "На этот день в расписании нет релизов.") }
-            item(span = { GridItemSpan(3) }) { Text("API указывает день выхода, а не точное время. Даты могут меняться.", color = TextDim, fontSize = 10.sp, modifier = Modifier.padding(top = 8.dp)) }
         }
     }
 }

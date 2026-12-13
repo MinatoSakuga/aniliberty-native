@@ -60,7 +60,7 @@ fun LoginScreen(vm: MainViewModel, onSkip: () -> Unit) {
                     OutlinedTextField(login, { login = it }, label = { Text("Логин или email") }, singleLine = true, modifier = Modifier.fillMaxWidth(), enabled = !auth.busy)
                     OutlinedTextField(password, { password = it }, label = { Text("Пароль") }, singleLine = true, visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password), modifier = Modifier.fillMaxWidth().padding(top = 11.dp), enabled = !auth.busy)
                     AppButton("Войти", Modifier.fillMaxWidth().padding(top = 13.dp), enabled = !auth.busy && login.isNotBlank() && password.isNotBlank()) { vm.login(login, password) }
-                    Text("Пароль отправляется только на aniliberty.top и не сохраняется в приложении.", color = TextDim, fontSize = 10.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 12.dp))
+                    Text("Пароль не сохраняется в приложении.", color = TextDim, fontSize = 10.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 12.dp))
                 }
                 "otp" -> Column(Modifier.padding(top = 12.dp).fillMaxWidth()) {
                     if (auth.otp == null) {
