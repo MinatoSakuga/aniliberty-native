@@ -89,7 +89,7 @@ class RulesTest {
 
     @Test fun adultContentIsVisibleByDefault() {
         assertFalse(Settings().hideAdult)
-        assertEquals("dark", Settings().themeMode)
+        assertEquals("light", Settings().themeMode)
     }
 
     @Test fun voiceActorsComeOnlyFromVoicingMembers() {

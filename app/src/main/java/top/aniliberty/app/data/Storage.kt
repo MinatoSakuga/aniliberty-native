@@ -16,7 +16,7 @@ import javax.crypto.spec.GCMParameterSpec
 
 @Serializable data class Settings(
     val accent: String = "red",
-    val themeMode: String = "dark",
+    val themeMode: String = "light",
     val catalogGrid: Boolean = false,
     val libraryGrid: Boolean = false,
     val scheduleGrid: Boolean = false,
@@ -31,7 +31,7 @@ import javax.crypto.spec.GCMParameterSpec
     val statTitles: Int = 0,
     val statOpened: Int = 0,
     val statMinutes: Long = 0L,
-    val uiVersion: Int = 2
+    val uiVersion: Int = 3
 )
 
 @Serializable data class LocalProfile(
@@ -69,6 +69,8 @@ class LocalStore(private val context: Context) {
         if (settings.value.installedAt <= 0L) updateSettings { it.copy(installedAt = System.currentTimeMillis()) }
         // v2.0.2: список по умолчанию в каталоге/расписании/избранном, избранное — сначала новые.
         if (settings.value.uiVersion < 2) updateSettings { it.copy(catalogGrid = false, libraryGrid = false, scheduleGrid = false, favoritesNewestFirst = true, uiVersion = 2) }
+        // v2.0.8: светлая тема по умолчанию.
+        if (settings.value.uiVersion < 3) updateSettings { it.copy(themeMode = "light", uiVersion = 3) }
         applyLauncherIcon(settings.value.themeMode)
     }
     /** Иконка приложения следует теме: светлая тема — светлый значок, тёмная — тёмный. */
