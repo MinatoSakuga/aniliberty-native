@@ -809,7 +809,7 @@ int style TextAppearance_Compat_Notification_Time 0x7f0f002b
 int style TextAppearance_Compat_Notification_Time_Media 0x7f0f002c
 int style TextAppearance_Compat_Notification_Title 0x7f0f002d
 int style TextAppearance_Compat_Notification_Title_Media 0x7f0f002e
-int style Theme_AniLiberty 0x7f0f002f
+int style Theme_AniLibris 0x7f0f002f
 int style Widget_Compat_NotificationActionContainer 0x7f0f0030
 int style Widget_Compat_NotificationActionText 0x7f0f0031
 int[] styleable AnimatedStateListDrawableCompat { 0x0101011c, 0x01010194, 0x01010195, 0x01010196, 0x0101030c, 0x0101030d }

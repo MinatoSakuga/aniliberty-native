@@ -4,7 +4,7 @@
     "type": "BUNDLE",
     "kind": "RegularFile"
   },
-  "applicationId": "top.aniliberty.app",
+  "applicationId": "top.anilibris.app",
   "variantName": "release",
   "elements": [
     {

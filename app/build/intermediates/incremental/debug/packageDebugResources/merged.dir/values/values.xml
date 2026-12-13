@@ -3,8 +3,8 @@
     <color name="app_background">#101113</color>
     <color name="brand_red">#FE3635</color>
     <color name="icon_background">#151619</color>
-    <string name="app_name">AniLiberty</string>
-    <style name="Theme.AniLiberty" parent="android:style/Theme.Material.NoActionBar">
+    <string name="app_name">AniLibris</string>
+    <style name="Theme.AniLibris" parent="android:style/Theme.Material.NoActionBar">
         <item name="android:fontFamily">sans</item>
         <item name="android:windowBackground">@color/app_background</item>
         <item name="android:colorAccent">@color/brand_red</item>

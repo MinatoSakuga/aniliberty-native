@@ -1,6 +1,6 @@
-# AniLiberty для Android
+# AniLibris для Android
 
-Нативное Android-приложение каталога аниме [aniliberty.top](https://aniliberty.top): каталог, поиск, расписание, избранное и полноценный плеер. Весь интерфейс — Jetpack Compose, **без WebView**.
+Нативное Android-приложение AniLibris — каталога аниме [aniliberty.top](https://aniliberty.top): каталог, поиск, расписание, избранное и полноценный плеер. Весь интерфейс — Jetpack Compose, **без WebView**.
 
 **Текущая версия: 1.8.5** (versionCode 15). История изменений — в [CHANGELOG.md](CHANGELOG.md).
 
@@ -20,7 +20,7 @@
 
 Kotlin · Jetpack Compose (Material 3) · Media3/ExoPlayer (HLS) · Retrofit/OkHttp · Coil · WorkManager · Haze
 
-minSdk 26 · targetSdk 35 · applicationId `top.aniliberty.app` · Gradle 8.11.1
+minSdk 26 · targetSdk 35 · applicationId `top.anilibris.app` · Gradle 8.11.1
 
 ## Сборка
 
@@ -37,8 +37,8 @@ minSdk 26 · targetSdk 35 · applicationId `top.aniliberty.app` · Gradle 8.11.1
 ## Структура проекта
 
 ```
-app/src/main/java/top/aniliberty/app/  исходники: data/ — модели, API, репозиторий, настройки; ui/ — экраны Compose
-app/src/test/java/top/aniliberty/app/  unit-тесты
+app/src/main/java/top/anilibris/app/  исходники: data/ — модели, API, репозиторий, настройки; ui/ — экраны Compose
+app/src/test/java/top/anilibris/app/  unit-тесты
 signing/debug.keystore                 постоянный отладочный ключ для сборки
 build.bat                              сборка Windows «с нуля»
 ```
@@ -55,4 +55,4 @@ MIT — см. [LICENSE](LICENSE).
 
 ## Summary (EN)
 
-Native Android client for the aniliberty.top anime catalog: browsing, search, weekly schedule with reminders, favorites, watch progress and a full-featured landscape video player. Kotlin + Jetpack Compose, no WebView. Build with `build.bat` (Windows) or `./gradlew assembleDebug`. MIT licensed.
+AniLibris — native Android client for the aniliberty.top anime catalog: browsing, search, weekly schedule with reminders, favorites, watch progress and a full-featured landscape video player. Kotlin + Jetpack Compose, no WebView. Build with `build.bat` (Windows) or `./gradlew assembleDebug`. MIT licensed.

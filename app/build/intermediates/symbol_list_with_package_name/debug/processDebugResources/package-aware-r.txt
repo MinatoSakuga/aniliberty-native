@@ -1,4 +1,4 @@
-top.aniliberty.app
+top.anilibris.app
 array exo_controls_playback_speeds
 attr ad_marker_color
 attr ad_marker_width
@@ -810,7 +810,7 @@ style TextAppearance_Compat_Notification_Time
 style TextAppearance_Compat_Notification_Time_Media
 style TextAppearance_Compat_Notification_Title
 style TextAppearance_Compat_Notification_Title_Media
-style Theme_AniLiberty
+style Theme_AniLibris
 style Widget_Compat_NotificationActionContainer
 style Widget_Compat_NotificationActionText
 styleable AnimatedStateListDrawableCompat android_dither android_visible android_variablePadding android_constantSize android_enterFadeDuration android_exitFadeDuration

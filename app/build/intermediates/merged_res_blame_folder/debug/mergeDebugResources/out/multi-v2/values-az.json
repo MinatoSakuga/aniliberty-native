@@ -1,7 +1,7 @@
 {
     "logs": [
         {
-            "outputFile": "top.aniliberty.app-mergeDebugResources-63:/values-az/values-az.xml",
+            "outputFile": "top.anilibris.app-mergeDebugResources-63:/values-az/values-az.xml",
             "map": [
                 {
                     "source": "/home/user/.cache/gradle-native/caches/8.11.1/transforms/3b3391cf67ffedecb2a79afbdd0bdc54/transformed/ui-release/res/values-az/values-az.xml",

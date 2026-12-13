@@ -153,4 +153,4 @@ raw p9906
 raw p9963
 raw p9964
 string app_name
-style Theme.AniLiberty
+style Theme.AniLibris

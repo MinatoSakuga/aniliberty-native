@@ -1,5 +1,5 @@
 <resources>
-    <style name="Theme.AniLiberty" parent="android:style/Theme.Material.NoActionBar">
+    <style name="Theme.AniLibris" parent="android:style/Theme.Material.NoActionBar">
         <item name="android:fontFamily">sans</item>
         <item name="android:windowBackground">@color/app_background</item>
         <item name="android:colorAccent">@color/brand_red</item>

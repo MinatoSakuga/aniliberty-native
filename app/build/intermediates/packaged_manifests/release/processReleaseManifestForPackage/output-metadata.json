@@ -4,15 +4,15 @@
     "type": "PACKAGED_MANIFESTS",
     "kind": "Directory"
   },
-  "applicationId": "top.aniliberty.app",
+  "applicationId": "top.anilibris.app",
   "variantName": "release",
   "elements": [
     {
       "type": "SINGLE",
       "filters": [],
       "attributes": [],
-      "versionCode": 26,
-      "versionName": "2.0.9",
+      "versionCode": 27,
+      "versionName": "2.1.0",
       "outputFile": "AndroidManifest.xml"
     }
   ],

@@ -1,7 +1,7 @@
 {
     "logs": [
         {
-            "outputFile": "top.aniliberty.app-mergeDebugResources-63:/values-nb/values-nb.xml",
+            "outputFile": "top.anilibris.app-mergeDebugResources-63:/values-nb/values-nb.xml",
             "map": [
                 {
                     "source": "/home/user/.cache/gradle-native/caches/8.11.1/transforms/ebc1c5ffe8e41a08d57a6a2d953005de/transformed/media3-exoplayer-1.5.1/res/values-nb/values-nb.xml",

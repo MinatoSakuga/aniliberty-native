@@ -1,0 +1,22 @@
+package top.anilibris.app
+
+import android.app.Application
+import android.content.Context
+import top.anilibris.app.data.AniLibrisApi
+import top.anilibris.app.data.LocalStore
+import top.anilibris.app.data.Network
+import top.anilibris.app.data.Repository
+import top.anilibris.app.notifications.EpisodeNotifications
+
+class AppContainer(context: Context) {
+    val store = LocalStore(context.applicationContext)
+    val api: AniLibrisApi = Network.create(context.cacheDir)
+    val repository = Repository(context.applicationContext, api, store)
+}
+class AniLibrisApplication : Application() {
+    val container by lazy { AppContainer(this) }
+    override fun onCreate() {
+        super.onCreate()
+        EpisodeNotifications.ensureChannel(this)
+    }
+}
