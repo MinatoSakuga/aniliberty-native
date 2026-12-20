@@ -1,5 +1,12 @@
 package top.anilibris.app.ui
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.*
 import androidx.compose.foundation.lazy.LazyRow
@@ -32,7 +39,14 @@ import top.anilibris.app.data.*
     LaunchedEffect(gridState, state.ids.size) { snapshotFlow { gridState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0 }.collect { last -> if (last >= state.ids.size - 6 && !state.loading && state.page < state.pages) vm.repo.loadCatalog(false) } }
     Column(Modifier.fillMaxSize()) {
         // Главная теперь — каталог: логотип и название AniLibris вместо заголовка, аватар аккаунта справа.
-        AppHeader(auth.profile, localProfile.avatarPath, vm::openAccount)
+        AppHeader(auth.profile, localProfile.avatarPath, vm::toggleAccount)
+        // Меню профиля выдвигается вниз из-под шапки; остальное содержимое плавно сдвигается.
+        val accountOpen by vm.accountVisible.collectAsStateWithLifecycle()
+        AnimatedVisibility(
+            visible = accountOpen,
+            enter = expandVertically(tween(440, easing = IosEasing), expandFrom = Alignment.Top) + slideInVertically(tween(440, easing = IosEasing)) { -it },
+            exit = shrinkVertically(tween(320, easing = IosEasing), shrinkTowards = Alignment.Top) + slideOutVertically(tween(320, easing = IosEasing)) { -it } + fadeOut(tween(220))
+        ) { ProfileMenu(vm) }
         Panel(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 8.dp)) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 13.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(if (state.offline) "${state.total} в сохранённом каталоге" else "${state.total} историй", color = TextSecondary, fontSize = 10.sp, maxLines = 1, modifier = Modifier.weight(1f))

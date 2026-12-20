@@ -31,10 +31,23 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val _scheduleDay = MutableStateFlow(java.time.LocalDate.now().dayOfWeek.value - 1); val scheduleDay = _scheduleDay.asStateFlow()
     private var playerJob: Job? = null
     private var lastCollectionTab = "watching"
+    // Открытая страница тайтла запоминается для каждой вкладки: вернулись — там же, где были.
+    private val tabDetails = mutableMapOf<Screen, Int>()
     val canBack get() = _detailId.value != null || _screen.value !in listOf(Screen.CATALOG, Screen.LIBRARY, Screen.SCHEDULE, Screen.SETTINGS)
     init { repository.start() }
+    private fun tabOf(s: Screen): Screen = when (s) { Screen.SEARCH -> lastTab; Screen.HISTORY -> Screen.SETTINGS; else -> s }
+    /** Переключение вкладки нижней панели. Тап по активной вкладке — возврат к её корню. */
+    fun switchTab(target: Screen) {
+        val current = tabOf(_screen.value)
+        if (target == current) { tabDetails.remove(current); navigate(target); return }
+        val open = _detailId.value
+        if (open != null) tabDetails[current] = open else tabDetails.remove(current)
+        navigate(target)
+        _detailId.value = tabDetails.remove(target)
+    }
     fun navigate(screen: Screen) {
         _detailId.value = null
+        _accountVisible.value = false
         if (screen in listOf(Screen.CATALOG, Screen.LIBRARY, Screen.SCHEDULE, Screen.SETTINGS)) lastTab = screen
         if (screen == Screen.LIBRARY) {
             // Bottom-bar «Избранное»: a second tap while already on the favorites tab flips the order.
@@ -87,7 +100,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
     fun selectDay(day: Int) { _scheduleDay.value = day }
     fun openLogin() { _loginVisible.value = true }
-    fun openAccount() { _accountVisible.value = true }
+    /** Меню профиля выдвигается под шапкой каталога. */
+    fun openAccount() { if (_screen.value != Screen.CATALOG) navigate(Screen.CATALOG); _accountVisible.value = true }
+    fun toggleAccount() { if (_accountVisible.value) _accountVisible.value = false else openAccount() }
     fun dismissAccount() { _accountVisible.value = false }
     fun dismissLogin() { repo.cancelAuth(); _loginVisible.value = false }
     fun onLoggedIn() { _loginVisible.value = false; repo.message("Вы вошли в AniLibris") }

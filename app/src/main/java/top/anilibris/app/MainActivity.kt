@@ -106,7 +106,7 @@ private fun AppRoot(vm: MainViewModel, incoming: MutableStateFlow<Int?>) {
 
     LaunchedEffect(Unit) { vm.repo.messages.collect { snackbar.showSnackbar(it) } }
     LaunchedEffect(Unit) { incoming.collect { id -> if (id != null) { gateSkipped = true; vm.openReleaseExtra(id); incoming.value = null } } }
-    BackHandler(enabled = player != null || vm.canBack) { if (player != null) vm.closePlayer() else vm.back() }
+    BackHandler(enabled = player != null || vm.canBack || account) { if (player != null) vm.closePlayer() else if (account) vm.dismissAccount() else vm.back() }
 
     Box(Modifier.fillMaxSize().background(Bg)) {
         // Вкладки — источник размытия для нижней панели: прямой дочерний Box, без обёрток.
@@ -149,12 +149,11 @@ private fun AppRoot(vm: MainViewModel, incoming: MutableStateFlow<Int?>) {
             enter = fadeIn(tween(280)) + slideInVertically(tween(340, easing = IosEasing)) { it / 2 },
             exit = fadeOut(tween(200)) + slideOutVertically(tween(260, easing = IosEasing)) { it / 2 },
             modifier = Modifier.align(Alignment.BottomCenter)
-        ) { NativeBottomBar(screen, hazeState, searching = screen == Screen.SEARCH || detail != null) { vm.closeDetail(); vm.navigate(it) } }
+        ) { NativeBottomBar(screen, hazeState, searching = screen == Screen.SEARCH || detail != null) { vm.switchTab(it) } }
 
         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = if (showBottomBar) 120.dp else 24.dp)) { data -> Snackbar(snackbarData = data, containerColor = SurfaceHigh, contentColor = TextPrimary, actionColor = MaterialTheme.colorScheme.primary) }
 
         if (login) LoginSheet(vm)
-        if (account) AccountSheet(vm)
         episodes?.let { EpisodesSheet(vm, it) }
         collection?.let { CollectionSheet(vm, it) }
         if (filters) FilterSheet(vm)
@@ -212,51 +211,58 @@ private fun NativeBottomBar(screen: Screen, hazeState: HazeState, searching: Boo
         Triple(Screen.SETTINGS, "Настройки", Icons.Rounded.Settings)
     )
     val haptic = LocalHapticFeedback.current
-    // На поиске: сначала «хоп» исчезает кнопка поиска, затем панель с задержкой сдвигается в центр.
-    val gap by animateFloatAsState(if (searching) 0.30f else 0.02f, tween(460, delayMillis = if (searching) 210 else 40, easing = IosEasing), label = "barGap")
+    // Все размеры считаются из трёх плавных значений (без AnimatedVisibility в ряду), поэтому панель не дёргается:
+    // 1) кнопка поиска уменьшается в себя; 2) её место схлопывается; 3) панель с задержкой едет к центру.
+    val circleP by animateFloatAsState(if (searching) 0f else 1f, tween(if (searching) 200 else 380, delayMillis = if (searching) 0 else 330, easing = IosEasing), label = "searchScale")
+    val reserveP by animateFloatAsState(if (searching) 0f else 1f, tween(if (searching) 300 else 360, delayMillis = if (searching) 180 else 200, easing = IosEasing), label = "searchReserve")
+    val moveP by animateFloatAsState(if (searching) 1f else 0f, tween(460, delayMillis = if (searching) 230 else 40, easing = IosEasing), label = "barMove")
     val pillShape = RoundedCornerShape(28.dp)
-    Row(
+    BoxWithConstraints(
         modifier.fillMaxWidth()
             .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom))
-            .padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
-        verticalAlignment = Alignment.CenterVertically
+            .padding(horizontal = 12.dp, vertical = 8.dp)
     ) {
-        Spacer(Modifier.weight(gap))
-        Row(
-            Modifier.weight(1f).height(56.dp)
-                .shadow(20.dp, pillShape, clip = false, ambientColor = Color.Black.copy(alpha = .22f), spotColor = Color.Black.copy(alpha = .30f))
-                .clip(pillShape)
-                .background(LocalAppPalette.current.surface.copy(alpha = .55f))
-                .hazeChild(state = hazeState, shape = pillShape, style = HazeStyle(tint = LocalAppPalette.current.navTint, blurRadius = 28.dp, noiseFactor = .06f))
-                .padding(horizontal = 5.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            items.forEachIndexed { index, (target, label, icon) ->
-                if (index > 0) Spacer(Modifier.weight(1f, fill = true).fillMaxHeight())
-                val selected = screen == target || (target == Screen.CATALOG && screen == Screen.SEARCH) || (target == Screen.SETTINGS && screen == Screen.HISTORY)
-                NavPillItem(selected, label, icon) {
-                    if (!selected) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    navigate(target)
+        val reserve = 66.dp * reserveP           // 10dp отступ + кнопка 56dp
+        val free = maxWidth - reserve
+        val gap = 0.02f + 0.28f * moveP           // доля отступа от единицы ширины панели
+        val unit = free / (1f + 2f * gap)
+        Row(Modifier.fillMaxWidth().height(56.dp), verticalAlignment = Alignment.CenterVertically) {
+            Spacer(Modifier.width(unit * gap))
+            Row(
+                Modifier.width(unit).height(56.dp)
+                    .shadow(20.dp, pillShape, clip = false, ambientColor = Color.Black.copy(alpha = .22f), spotColor = Color.Black.copy(alpha = .30f))
+                    .clip(pillShape)
+                    .background(LocalAppPalette.current.surface.copy(alpha = .55f))
+                    .hazeChild(state = hazeState, shape = pillShape, style = HazeStyle(tint = LocalAppPalette.current.navTint, blurRadius = 28.dp, noiseFactor = .06f))
+                    .padding(horizontal = 5.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                items.forEachIndexed { index, (target, label, icon) ->
+                    if (index > 0) Spacer(Modifier.weight(1f, fill = true))
+                    val selected = screen == target || (target == Screen.CATALOG && screen == Screen.SEARCH) || (target == Screen.SETTINGS && screen == Screen.HISTORY)
+                    NavPillItem(selected, label, icon) {
+                        if (!selected) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        navigate(target)
+                    }
                 }
             }
-        }
-        Spacer(Modifier.weight(gap))
-        AnimatedVisibility(
-            visible = !searching,
-            enter = fadeIn(tween(300, delayMillis = 330)) + scaleIn(initialScale = .7f, animationSpec = tween(330, delayMillis = 330, easing = IosEasing)),
-            exit = fadeOut(tween(170)) + scaleOut(targetScale = .7f, animationSpec = tween(170, easing = IosEasing))
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Spacer(Modifier.width(10.dp))
+            Spacer(Modifier.width(unit * gap))
+            // Кнопка поиска: уменьшается к центру и уходит в себя.
+            Box(Modifier.width(reserve).height(56.dp), contentAlignment = Alignment.CenterEnd) {
                 Box(
-                    Modifier.size(56.dp)
-                        .shadow(20.dp, CircleShape, clip = false, ambientColor = Color.Black.copy(alpha = .22f), spotColor = Color.Black.copy(alpha = .30f))
-                        .clip(CircleShape)
-                        .background(LocalAppPalette.current.surface.copy(alpha = .55f))
-                        .hazeChild(state = hazeState, shape = CircleShape, style = HazeStyle(tint = LocalAppPalette.current.navTint, blurRadius = 28.dp, noiseFactor = .06f))
-                        .pressTap { if (!searching) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); navigate(Screen.SEARCH) },
+                    Modifier.requiredSize(56.dp).graphicsLayer { scaleX = circleP; scaleY = circleP; alpha = circleP },
                     contentAlignment = Alignment.Center
-                ) { Icon(Icons.Rounded.Search, "Поиск", Modifier.size(23.dp), tint = TextPrimary) }
+                ) {
+                    Box(
+                        Modifier.fillMaxSize()
+                            .shadow(20.dp, CircleShape, clip = false, ambientColor = Color.Black.copy(alpha = .22f), spotColor = Color.Black.copy(alpha = .30f))
+                            .clip(CircleShape)
+                            .background(LocalAppPalette.current.surface.copy(alpha = .55f))
+                            .hazeChild(state = hazeState, shape = CircleShape, style = HazeStyle(tint = LocalAppPalette.current.navTint, blurRadius = 28.dp, noiseFactor = .06f))
+                            .pressTap { if (!searching) { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); navigate(Screen.SEARCH) } },
+                        contentAlignment = Alignment.Center
+                    ) { Icon(Icons.Rounded.Search, "Поиск", Modifier.size(23.dp), tint = TextPrimary) }
+                }
             }
         }
     }

@@ -64,7 +64,7 @@ import java.util.Locale
             columns = GridCells.Fixed(3),
             modifier = Modifier.weight(1f),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(if (grid) 12.dp else 2.dp),
+            verticalArrangement = Arrangement.spacedBy(if (grid) 12.dp else 6.dp),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 120.dp)
         ) {
             item(span = { GridItemSpan(3) }) {
@@ -114,7 +114,7 @@ private fun ScheduleTile(release: Release, entry: ScheduleItem, reminded: Boolea
 /** Список: постеры как в «Избранном» (104×146). */
 @Composable
 private fun ScheduleRow(release: Release, entry: ScheduleItem, reminded: Boolean, hasUpdate: Boolean, detail: Release?, vm: MainViewModel) {
-    Row(Modifier.fillMaxWidth().clickable { vm.openDetail(release.id) }.padding(vertical = 2.dp), verticalAlignment = Alignment.Top) {
+    Row(Modifier.fillMaxWidth().height(146.dp).clickable { vm.openDetail(release.id) }, verticalAlignment = Alignment.Top) {
         Box(Modifier.size(104.dp, 146.dp).clip(RoundedCornerShape(12.dp))) {
             PosterArt(release, Modifier.fillMaxSize())
         }

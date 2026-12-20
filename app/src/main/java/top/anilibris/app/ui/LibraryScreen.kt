@@ -91,7 +91,7 @@ fun LibraryScreen(vm: MainViewModel) {
             columns = GridCells.Fixed(if (settings.libraryGrid) 2 else 1),
             modifier = Modifier.weight(1f),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(if (settings.libraryGrid) 12.dp else 3.dp),
+            verticalArrangement = Arrangement.spacedBy(if (settings.libraryGrid) 12.dp else 6.dp),
             contentPadding = PaddingValues(bottom = 120.dp)
         ) {
             // For favorites we intentionally key by position, not release id: reversing the order

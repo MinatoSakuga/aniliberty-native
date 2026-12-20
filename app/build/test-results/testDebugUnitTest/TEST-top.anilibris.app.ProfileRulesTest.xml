@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="top.anilibris.app.ProfileRulesTest" tests="8" skipped="0" failures="0" errors="0" timestamp="2026-12-20T22:04:08" hostname="e2b.local" time="0.147">
+<testsuite name="top.anilibris.app.ProfileRulesTest" tests="8" skipped="0" failures="0" errors="0" timestamp="2026-12-20T22:49:51" hostname="e2b.local" time="0.038">
   <properties/>
-  <testcase name="statsSplitsNightAndMorning" classname="top.anilibris.app.ProfileRulesTest" time="0.099"/>
-  <testcase name="framesUnlockByProgress" classname="top.anilibris.app.ProfileRulesTest" time="0.004"/>
-  <testcase name="scoreToNextIsNonNegative" classname="top.anilibris.app.ProfileRulesTest" time="0.012"/>
-  <testcase name="badgesUnlockByThresholds" classname="top.anilibris.app.ProfileRulesTest" time="0.012"/>
-  <testcase name="weekRunCountsOneTitleInSevenDays" classname="top.anilibris.app.ProfileRulesTest" time="0.004"/>
+  <testcase name="statsSplitsNightAndMorning" classname="top.anilibris.app.ProfileRulesTest" time="0.018"/>
+  <testcase name="framesUnlockByProgress" classname="top.anilibris.app.ProfileRulesTest" time="0.001"/>
+  <testcase name="scoreToNextIsNonNegative" classname="top.anilibris.app.ProfileRulesTest" time="0.001"/>
+  <testcase name="badgesUnlockByThresholds" classname="top.anilibris.app.ProfileRulesTest" time="0.01"/>
+  <testcase name="weekRunCountsOneTitleInSevenDays" classname="top.anilibris.app.ProfileRulesTest" time="0.002"/>
   <testcase name="statsCountsOpenedWatchedAndFavorites" classname="top.anilibris.app.ProfileRulesTest" time="0.001"/>
-  <testcase name="streakCountsConsecutiveDays" classname="top.anilibris.app.ProfileRulesTest" time="0.001"/>
-  <testcase name="levelTitleScalesWithLevel" classname="top.anilibris.app.ProfileRulesTest" time="0.004"/>
+  <testcase name="streakCountsConsecutiveDays" classname="top.anilibris.app.ProfileRulesTest" time="0.0"/>
+  <testcase name="levelTitleScalesWithLevel" classname="top.anilibris.app.ProfileRulesTest" time="0.001"/>
   <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[]]></system-err>
 </testsuite>

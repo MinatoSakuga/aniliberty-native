@@ -241,7 +241,7 @@ fun ReleaseCard(release: Release, grid: Boolean, episodes: Int, favorite: Boolea
             CardInfo(release, episodes, favorite, onEpisodes, onFavorite, false, Modifier.fillMaxWidth().padding(top = 9.dp), alignHomeActions)
         }
     } else {
-        Row(modifier.fillMaxWidth().clickable(onClick = onOpen).padding(vertical = 3.dp), verticalAlignment = Alignment.Top) {
+        Row(modifier.fillMaxWidth().clickable(onClick = onOpen), verticalAlignment = Alignment.Top) {
             CardPoster(release, episodes, false)
             CardInfo(release, episodes, favorite, onEpisodes, onFavorite, true, Modifier.weight(1f).padding(start = 13.dp))
         }
