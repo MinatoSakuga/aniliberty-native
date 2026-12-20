@@ -97,7 +97,7 @@ private fun AppRoot(vm: MainViewModel, incoming: MutableStateFlow<Int?>) {
     val localProfile by vm.repo.store.localProfile.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val hazeState = remember { HazeState() }
-    val showBottomBar = detail == null && player == null
+    val showBottomBar = player == null
     var gateSkipped by rememberSaveable { mutableStateOf(false) }
     val entered = auth.profile != null || gateSkipped
     var splashDone by rememberSaveable { mutableStateOf(false) }
@@ -149,7 +149,7 @@ private fun AppRoot(vm: MainViewModel, incoming: MutableStateFlow<Int?>) {
             enter = fadeIn(tween(280)) + slideInVertically(tween(340, easing = IosEasing)) { it / 2 },
             exit = fadeOut(tween(200)) + slideOutVertically(tween(260, easing = IosEasing)) { it / 2 },
             modifier = Modifier.align(Alignment.BottomCenter)
-        ) { NativeBottomBar(screen, hazeState) { vm.navigate(it) } }
+        ) { NativeBottomBar(screen, hazeState, searching = screen == Screen.SEARCH || detail != null) { vm.closeDetail(); vm.navigate(it) } }
 
         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = if (showBottomBar) 120.dp else 24.dp)) { data -> Snackbar(snackbarData = data, containerColor = SurfaceHigh, contentColor = TextPrimary, actionColor = MaterialTheme.colorScheme.primary) }
 
@@ -204,7 +204,7 @@ private fun SplashScreen() {
 }
 
 @Composable
-private fun NativeBottomBar(screen: Screen, hazeState: HazeState, modifier: Modifier = Modifier, navigate: (Screen) -> Unit) {
+private fun NativeBottomBar(screen: Screen, hazeState: HazeState, searching: Boolean, modifier: Modifier = Modifier, navigate: (Screen) -> Unit) {
     val items = listOf(
         Triple(Screen.CATALOG, "Каталог", Icons.Rounded.VideoLibrary),
         Triple(Screen.SCHEDULE, "Расписание", Icons.Rounded.CalendarMonth),
@@ -212,7 +212,6 @@ private fun NativeBottomBar(screen: Screen, hazeState: HazeState, modifier: Modi
         Triple(Screen.SETTINGS, "Настройки", Icons.Rounded.Settings)
     )
     val haptic = LocalHapticFeedback.current
-    val searching = screen == Screen.SEARCH
     // На поиске: сначала «хоп» исчезает кнопка поиска, затем панель с задержкой сдвигается в центр.
     val gap by animateFloatAsState(if (searching) 0.30f else 0.02f, tween(460, delayMillis = if (searching) 210 else 40, easing = IosEasing), label = "barGap")
     val pillShape = RoundedCornerShape(28.dp)

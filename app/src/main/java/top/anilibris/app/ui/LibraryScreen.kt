@@ -124,17 +124,20 @@ private fun LibraryTabs(
 
     val scope = rememberCoroutineScope()
     val scrollState = rememberScrollState()
+    var viewportLeft by remember { mutableFloatStateOf(0f) }
     var viewportRight by remember { mutableFloatStateOf(Float.MAX_VALUE) }
-    val chipRight = remember { mutableMapOf<String, Float>() }
+    val chipBounds = remember { mutableMapOf<String, Pair<Float, Float>>() }
     val slotPx = with(LocalDensity.current) { 119.dp.toPx() }
-    // Тап по последней видимой закладке — полоса плавно сдвигается, чтобы показать ещё одну.
+    // Тап по крайней видимой закладке — полоса плавно сдвигается на один пункт (вперёд или назад).
     fun revealChip(key: String) {
-        val right = chipRight[key] ?: return
-        val overflow = right - (viewportRight - 12f)
-        if (overflow > 0) scope.launch { scrollState.animateScrollBy(overflow + slotPx) }
+        val (left, right) = chipBounds[key] ?: return
+        when {
+            right >= viewportRight - slotPx && scrollState.value < scrollState.maxValue -> scope.launch { scrollState.animateScrollBy(slotPx) }
+            left <= viewportLeft + slotPx && scrollState.value > 0 -> scope.launch { scrollState.animateScrollBy(-slotPx) }
+        }
     }
     Panel(Modifier.fillMaxWidth()) {
-    Box(Modifier.fillMaxWidth().onGloballyPositioned { viewportRight = it.boundsInWindow().right }) {
+    Box(Modifier.fillMaxWidth().onGloballyPositioned { val b = it.boundsInWindow(); viewportLeft = b.left; viewportRight = b.right }) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 7.dp).horizontalScroll(scrollState, enabled = dragging == null), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
         // «Избранное» закреплено первым и не участвует в перетаскивании.
         val chipShape = RoundedCornerShape(18.dp)
@@ -143,7 +146,7 @@ private fun LibraryTabs(
             color = if (favoriteSelected) MaterialTheme.colorScheme.primary.copy(alpha = .13f) else Color.Transparent,
             contentColor = if (favoriteSelected) MaterialTheme.colorScheme.primary else TextPrimary,
             border = BorderStroke(1.dp, if (favoriteSelected) MaterialTheme.colorScheme.primary.copy(alpha = .5f) else Color.Transparent),
-            modifier = Modifier.height(40.dp).pressTap { if (dragging == null) { onSelect("favorite"); revealChip("favorite") } }.onGloballyPositioned { chipRight["favorite"] = it.boundsInWindow().right }.semantics {
+            modifier = Modifier.height(40.dp).pressTap { if (dragging == null) { onSelect("favorite"); revealChip("favorite") } }.onGloballyPositioned { val b = it.boundsInWindow(); chipBounds["favorite"] = b.left to b.right }.semantics {
                 contentDescription = if (favoriteSelected) "Избранное, $favoriteCount, нажмите ещё раз чтобы поменять порядок" else "Избранное, $favoriteCount"
             }
         ) {
@@ -163,7 +166,7 @@ private fun LibraryTabs(
                 color = if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = .13f) else Color.Transparent,
                 contentColor = if (isSelected) MaterialTheme.colorScheme.primary else TextPrimary,
                 border = BorderStroke(1.dp, if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = .5f) else Color.Transparent),
-                modifier = Modifier.width(112.dp).height(40.dp).pressTap { if (dragging == null) { onSelect(key); revealChip(key) } }.onGloballyPositioned { chipRight[key] = it.boundsInWindow().right }.zIndex(if (dragging == key) 2f else 0f).graphicsLayer { scaleX = scale; scaleY = scale }.pointerInput(key) {
+                modifier = Modifier.width(112.dp).height(40.dp).pressTap { if (dragging == null) { onSelect(key); revealChip(key) } }.onGloballyPositioned { val b = it.boundsInWindow(); chipBounds[key] = b.left to b.right }.zIndex(if (dragging == key) 2f else 0f).graphicsLayer { scaleX = scale; scaleY = scale }.pointerInput(key) {
                     detectDragGesturesAfterLongPress(
                         onDragStart = { dragging = key; dragX = 0f; haptic.performHapticFeedback(HapticFeedbackType.LongPress) },
                         onDragEnd = { dragging = null; dragX = 0f },

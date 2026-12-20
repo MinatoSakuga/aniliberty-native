@@ -47,7 +47,7 @@ object Network {
         val client = OkHttpClient.Builder()
             .connectTimeout(15, TimeUnit.SECONDS).readTimeout(25, TimeUnit.SECONDS)
             .cache(Cache(File(cacheDir, "http"), 20L * 1024 * 1024))
-            .addInterceptor { chain -> chain.proceed(chain.request().newBuilder().header("Accept", "application/json").header("User-Agent", "AniLibrisNative/2.4.1").build()) }
+            .addInterceptor { chain -> chain.proceed(chain.request().newBuilder().header("Accept", "application/json").header("User-Agent", "AniLibrisNative/2.4.2").build()) }
             .build()
         return Retrofit.Builder().baseUrl(base).client(client)
             .addConverterFactory(json.asConverterFactory("application/json".toMediaType())).build().create(AniLibrisApi::class.java)

@@ -1,24 +1,24 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="top.anilibris.app.RulesTest" tests="18" skipped="0" failures="0" errors="0" timestamp="2026-12-20T21:40:09" hostname="e2b.local" time="0.281">
+<testsuite name="top.anilibris.app.RulesTest" tests="18" skipped="0" failures="0" errors="0" timestamp="2026-12-20T22:04:08" hostname="e2b.local" time="313.201">
   <properties/>
   <testcase name="profileScoreRewardsCollectionsAndPenalizesAbandoned" classname="top.anilibris.app.RulesTest" time="0.0"/>
   <testcase name="episodeFingerprintsDetectNewEpisodesWithoutFirstRunSpam" classname="top.anilibris.app.RulesTest" time="0.001"/>
-  <testcase name="snapshotBundleParsesAndContainsCyberpunk" classname="top.anilibris.app.RulesTest" time="0.237"/>
-  <testcase name="collectionTabsKeepSavedOrderAppendMissingAndDropUnknown" classname="top.anilibris.app.RulesTest" time="0.003"/>
-  <testcase name="explicitSearchIncludesAdultMatches" classname="top.anilibris.app.RulesTest" time="0.001"/>
-  <testcase name="episodeQualityFallbacks" classname="top.anilibris.app.RulesTest" time="0.0"/>
-  <testcase name="syncPreservesKnownLocalAddOrder" classname="top.anilibris.app.RulesTest" time="0.001"/>
+  <testcase name="snapshotBundleParsesAndContainsCyberpunk" classname="top.anilibris.app.RulesTest" time="213.846"/>
+  <testcase name="collectionTabsKeepSavedOrderAppendMissingAndDropUnknown" classname="top.anilibris.app.RulesTest" time="35.115"/>
+  <testcase name="explicitSearchIncludesAdultMatches" classname="top.anilibris.app.RulesTest" time="22.462"/>
+  <testcase name="episodeQualityFallbacks" classname="top.anilibris.app.RulesTest" time="0.415"/>
+  <testcase name="syncPreservesKnownLocalAddOrder" classname="top.anilibris.app.RulesTest" time="0.0"/>
   <testcase name="mergeWithoutServerOrderPreservesKnownAndPrependsUnknown" classname="top.anilibris.app.RulesTest" time="0.0"/>
-  <testcase name="favoriteDisplayDirectionTogglesAndPersists" classname="top.anilibris.app.RulesTest" time="0.003"/>
-  <testcase name="voiceActorsComeOnlyFromVoicingMembers" classname="top.anilibris.app.RulesTest" time="0.003"/>
-  <testcase name="doubleTapSeekClampsToBoundaries" classname="top.anilibris.app.RulesTest" time="0.001"/>
-  <testcase name="favoritesNewestFirstLocalAddAndRemove" classname="top.anilibris.app.RulesTest" time="0.0"/>
-  <testcase name="firstNotificationBaselineDoesNotSpamHistory" classname="top.anilibris.app.RulesTest" time="0.001"/>
-  <testcase name="openingSkipRespectsBoundaries" classname="top.anilibris.app.RulesTest" time="0.0"/>
-  <testcase name="releasedEpisodesAreSortedAndComplete" classname="top.anilibris.app.RulesTest" time="0.008"/>
-  <testcase name="parsesPolymorphicCollections" classname="top.anilibris.app.RulesTest" time="0.018"/>
-  <testcase name="adultContentIsVisibleByDefault" classname="top.anilibris.app.RulesTest" time="0.0"/>
-  <testcase name="openedEpisodeGetsCheckmarkEvenBeforeCompletion" classname="top.anilibris.app.RulesTest" time="0.001"/>
+  <testcase name="favoriteDisplayDirectionTogglesAndPersists" classname="top.anilibris.app.RulesTest" time="2.046"/>
+  <testcase name="voiceActorsComeOnlyFromVoicingMembers" classname="top.anilibris.app.RulesTest" time="1.109"/>
+  <testcase name="doubleTapSeekClampsToBoundaries" classname="top.anilibris.app.RulesTest" time="0.012"/>
+  <testcase name="favoritesNewestFirstLocalAddAndRemove" classname="top.anilibris.app.RulesTest" time="0.001"/>
+  <testcase name="firstNotificationBaselineDoesNotSpamHistory" classname="top.anilibris.app.RulesTest" time="0.117"/>
+  <testcase name="openingSkipRespectsBoundaries" classname="top.anilibris.app.RulesTest" time="0.114"/>
+  <testcase name="releasedEpisodesAreSortedAndComplete" classname="top.anilibris.app.RulesTest" time="0.135"/>
+  <testcase name="parsesPolymorphicCollections" classname="top.anilibris.app.RulesTest" time="5.826"/>
+  <testcase name="adultContentIsVisibleByDefault" classname="top.anilibris.app.RulesTest" time="0.125"/>
+  <testcase name="openedEpisodeGetsCheckmarkEvenBeforeCompletion" classname="top.anilibris.app.RulesTest" time="0.005"/>
   <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[]]></system-err>
 </testsuite>
