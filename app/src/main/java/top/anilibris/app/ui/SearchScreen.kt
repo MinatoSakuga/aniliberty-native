@@ -11,6 +11,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
@@ -22,7 +24,19 @@ import top.anilibris.app.data.*
     val state by vm.repo.search.collectAsStateWithLifecycle(); val releases by vm.repo.releases.collectAsStateWithLifecycle(); val details by vm.repo.details.collectAsStateWithLifecycle(); val library by vm.repo.library.collectAsStateWithLifecycle()
     Column(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
         PageTitle("Поиск", "Та самая история — в паре слов от тебя")
-        OutlinedTextField(state.query, vm.repo::search, modifier = Modifier.fillMaxWidth(), placeholder = { Text("Найти своё аниме…") }, leadingIcon = { Icon(Icons.Rounded.Search, null) }, trailingIcon = { IconButton(onClick = vm.repo::clearSearch) { Icon(Icons.Rounded.Close, "Очистить поиск") } }, singleLine = true, shape = RoundedCornerShape(15.dp))
+        Panel(Modifier.fillMaxWidth().padding(bottom = 4.dp)) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Rounded.Search, null, Modifier.size(22.dp), tint = TextDim)
+                BasicTextField(
+                    state.query, vm.repo::search,
+                    modifier = Modifier.weight(1f).padding(horizontal = 12.dp),
+                    textStyle = LocalTextStyle.current.copy(color = TextPrimary, fontSize = 14.sp),
+                    singleLine = true, cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                    decorationBox = { inner -> Box(Modifier.padding(vertical = 13.dp)) { if (state.query.isEmpty()) Text("Найти своё аниме…", color = TextDim, fontSize = 14.sp); inner() } }
+                )
+                Box(Modifier.size(32.dp).pressTap(onClick = vm.repo::clearSearch), contentAlignment = Alignment.Center) { Icon(Icons.Rounded.Close, "Очистить поиск", Modifier.size(20.dp), tint = TextSecondary) }
+            }
+        }
         if (state.query.isBlank()) LazyColumn(contentPadding = PaddingValues(bottom = 120.dp)) {
             if (library.searches.isNotEmpty()) { item { SectionHeading("Недавно искали") }; items(library.searches) { query -> AppChip(query, onClick = { vm.repo.search(query) }, modifier = Modifier.padding(bottom = 6.dp)) } }
             item { SectionHeading("Попробуй найти"); Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) { listOf("Фрирен", "Киберпанк", "Хоримия").forEach { query -> AppChip(query, onClick = { vm.repo.search(query) }) } } }

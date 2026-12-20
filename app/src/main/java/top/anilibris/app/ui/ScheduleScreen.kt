@@ -15,6 +15,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -47,7 +49,8 @@ import java.util.Locale
             Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 names.forEachIndexed { index, name ->
                     val date = monday.plusDays(index.toLong())
-                    Surface(onClick = { vm.selectDay(index) }, shape = RoundedCornerShape(14.dp), color = if (selected == index) MaterialTheme.colorScheme.primary else SurfaceDark, border = if (date == LocalDate.now() && selected != index) BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = .5f)) else null, modifier = Modifier.weight(1f).height(66.dp)) {
+                    val dayShape = RoundedCornerShape(18.dp)
+                    Surface(shape = dayShape, color = if (selected == index) MaterialTheme.colorScheme.primary else LocalAppPalette.current.surface, border = if (date == LocalDate.now() && selected != index) BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = .5f)) else null, modifier = Modifier.weight(1f).height(66.dp).shadow(10.dp, dayShape, clip = false, ambientColor = Color.Black.copy(alpha = .12f), spotColor = Color.Black.copy(alpha = .16f)).pressTap { vm.selectDay(index) }) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                             Text(name, fontSize = 9.sp, color = if (selected == index) MaterialTheme.colorScheme.onPrimary.copy(alpha = .75f) else TextSecondary)
                             Text(date.dayOfMonth.toString(), fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 6.dp))

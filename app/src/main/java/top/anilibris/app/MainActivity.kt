@@ -236,7 +236,7 @@ private fun NativeBottomBar(screen: Screen, modifier: Modifier = Modifier, navig
                 .shadow(18.dp, CircleShape, clip = false, ambientColor = Color.Black.copy(alpha = .20f), spotColor = Color.Black.copy(alpha = .28f))
                 .clip(CircleShape)
                 .background(LocalAppPalette.current.surface)
-                .clickable { navigate(Screen.SEARCH) },
+                .pressTap { navigate(Screen.SEARCH) },
             contentAlignment = Alignment.Center
         ) { Icon(Icons.Rounded.Search, "Поиск", Modifier.size(23.dp), tint = TextPrimary) }
     }
@@ -245,19 +245,14 @@ private fun NativeBottomBar(screen: Screen, modifier: Modifier = Modifier, navig
 /** Вкладка панели: неактивна — только иконка; активна — pill, из которого плавно выезжает текст. */
 @Composable
 private fun NavPillItem(selected: Boolean, label: String, icon: ImageVector, onClick: () -> Unit) {
-    val interaction = remember { MutableInteractionSource() }
-    val pressed by interaction.collectIsPressedAsState()
-    val press by animateFloatAsState(if (pressed) 0.94f else 1f, spring(dampingRatio = 0.55f, stiffness = 900f), label = "press")
     val pillBg by animateColorAsState(if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.13f) else Color.Transparent, tween(420, easing = IosEasing), label = "pillBg")
     val fg by animateColorAsState(if (selected) MaterialTheme.colorScheme.primary else TextSecondary, tween(380, easing = IosEasing), label = "pillFg")
     val iconScale by animateFloatAsState(if (selected) 1.1f else 1f, spring(dampingRatio = 0.5f, stiffness = 620f), label = "iconScale")
     Surface(
-        onClick = onClick,
-        interactionSource = interaction,
         shape = RoundedCornerShape(21.dp),
         color = pillBg,
         contentColor = fg,
-        modifier = Modifier.height(44.dp).graphicsLayer { scaleX = press; scaleY = press }
+        modifier = Modifier.height(44.dp).pressTap(onClick = onClick)
     ) {
         Row(Modifier.padding(horizontal = 9.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(icon, label, Modifier.size(20.dp).graphicsLayer { scaleX = iconScale; scaleY = iconScale }, tint = fg)

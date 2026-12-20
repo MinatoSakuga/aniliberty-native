@@ -27,7 +27,21 @@ import top.anilibris.app.data.*
     Column(Modifier.fillMaxSize()) {
         // Главная теперь — каталог: логотип и название AniLibris вместо заголовка, аватар аккаунта справа.
         AppHeader(auth.profile, localProfile.avatarPath, vm::openAccount)
-        Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) { Text(if (state.offline) "${state.total} в сохранённом каталоге" else "${state.total} историй", color = TextSecondary, fontSize = 10.sp, modifier = Modifier.weight(1f)); var sortMenu by remember { mutableStateOf(false) }; TextButton(onClick = { sortMenu = true }, contentPadding = PaddingValues(4.dp)) { Text(when (state.filter.sort) { "YEAR_DESC" -> "Сначала новые"; "RATING_DESC" -> "Популярные"; else -> "Обновления" }, fontSize = 10.sp); Icon(Icons.Rounded.ArrowDropDown, null, Modifier.size(16.dp)) }; DropdownMenu(sortMenu, { sortMenu = false }) { listOf("FRESH_AT_DESC" to "Обновления", "RATING_DESC" to "Популярные", "YEAR_DESC" to "Сначала новые").forEach { (key, title) -> DropdownMenuItem(text = { Text(title) }, onClick = { sortMenu = false; vm.repo.loadCatalog(true, state.filter.copy(sort = key)) }) } }; Spacer(Modifier.width(2.dp)); ViewToggle(settings.catalogGrid) { value -> vm.repo.store.updateSettings { it.copy(catalogGrid = value) } }; IconButton(vm::showFilters) { Icon(Icons.Rounded.Tune, "Фильтры") } }
+        Panel(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 8.dp)) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 13.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(if (state.offline) "${state.total} в сохранённом каталоге" else "${state.total} историй", color = TextSecondary, fontSize = 10.sp, maxLines = 1, modifier = Modifier.weight(1f))
+                var sortMenu by remember { mutableStateOf(false) }
+                Row(Modifier.pressTap { sortMenu = true }.padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(when (state.filter.sort) { "YEAR_DESC" -> "Сначала новые"; "RATING_DESC" -> "Популярные"; else -> "Обновления" }, color = MaterialTheme.colorScheme.primary, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                    Icon(Icons.Rounded.ArrowDropDown, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
+                }
+                DropdownMenu(sortMenu, { sortMenu = false }) { listOf("FRESH_AT_DESC" to "Обновления", "RATING_DESC" to "Популярные", "YEAR_DESC" to "Сначала новые").forEach { (key, title) -> DropdownMenuItem(text = { Text(title) }, onClick = { sortMenu = false; vm.repo.loadCatalog(true, state.filter.copy(sort = key)) }) } }
+                Spacer(Modifier.width(4.dp))
+                ViewToggle(settings.catalogGrid) { value -> vm.repo.store.updateSettings { it.copy(catalogGrid = value) } }
+                Spacer(Modifier.width(2.dp))
+                Box(Modifier.size(38.dp).pressTap(onClick = vm::showFilters), contentAlignment = Alignment.Center) { Icon(Icons.Rounded.Tune, "Фильтры", Modifier.size(20.dp), tint = TextPrimary) }
+            }
+        }
         if (state.loading && state.ids.isEmpty()) Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) { CircularProgressIndicator() } else LazyVerticalGrid(columns = GridCells.Fixed(if (settings.catalogGrid) 2 else 1), state = gridState, modifier = Modifier.weight(1f).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(if (settings.catalogGrid) 12.dp else 3.dp), contentPadding = PaddingValues(bottom = 120.dp)) {
             items(state.ids, key = { it }) { id -> releases[id]?.let { ReleaseCard(it, settings.catalogGrid, Rules.releasedEpisodes(details[id]).size, library.collections["favorite"]?.contains(id) == true, { vm.openDetail(id) }, { vm.openEpisodes(id) }, { vm.repo.toggleFavorite(id) }) } }
             if (state.loading) item(span = { GridItemSpan(maxLineSpan) }) { Box(Modifier.fillMaxWidth().padding(18.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(Modifier.size(25.dp), strokeWidth = 2.dp) } }

@@ -26,6 +26,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.draw.shadow
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -114,6 +119,28 @@ fun EmptyState(icon: ImageVector, title: String, text: String, button: String? =
     }
 }
 
+/** Нажатие без стоковой ripple-ряби: только мягкое «вдавливание» с отскоком. */
+@Composable
+fun Modifier.pressTap(scale: Float = 0.955f, onClick: () -> Unit): Modifier {
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val s by animateFloatAsState(if (pressed) scale else 1f, spring(dampingRatio = 0.55f, stiffness = 900f), label = "press")
+    return this.clickable(interactionSource = interaction, indication = null, onClick = onClick)
+        .graphicsLayer { scaleX = s; scaleY = s }
+}
+
+/** Плавающая панель-карточка: белая, скруглённая, с мягкой тенью — в стиле нижней навигации. */
+val PanelShape = RoundedCornerShape(22.dp)
+
+@Composable
+fun Panel(modifier: Modifier = Modifier, shape: Shape = PanelShape, content: @Composable () -> Unit) {
+    Box(
+        modifier.shadow(14.dp, shape, clip = false, ambientColor = Color.Black.copy(alpha = .14f), spotColor = Color.Black.copy(alpha = .20f))
+            .clip(shape)
+            .background(LocalAppPalette.current.surface)
+    ) { content() }
+}
+
 /** Плоские кнопки и чипы в стиле AniLibrix: скругление 5dp, ЗАГЛАВНЫЕ, жирные, без теней. */
 val FlatShape = RoundedCornerShape(5.dp)
 
@@ -157,22 +184,24 @@ fun AppGhostButton(text: String, modifier: Modifier = Modifier, enabled: Boolean
     }
 }
 
-/** Шапка «логотип + AniLibris + поиск + аватар» — главная строка каталога. */
+/** Шапка «логотип + AniLibris + аватар» — одна панелька, главная строка каталога. */
 @Composable
 fun AppHeader(account: top.anilibris.app.data.Profile?, localAvatarPath: String?, onAccount: () -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+    Panel(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
         Brand(Modifier.padding(top = 2.dp).size(35.dp))
         Column(Modifier.weight(1f).padding(start = 10.dp)) {
             Text("AniLibris", color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 18.sp, lineHeight = 19.sp, modifier = Modifier.padding(top = 3.dp))
             Text("Спасибо что выбираете нас", color = TextDim, fontSize = 8.5.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.8.sp, lineHeight = 10.sp, maxLines = 1)
         }
-        Surface(onClick = onAccount, shape = CircleShape, color = MaterialTheme.colorScheme.primary.copy(alpha = .16f), border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = .22f)), modifier = Modifier.size(34.dp)) {
+        Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primary.copy(alpha = .16f), border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = .22f)), modifier = Modifier.size(34.dp).pressTap(onClick = onAccount)) {
             Box(contentAlignment = Alignment.Center) {
                 val avatar = localAvatarPath?.let { Uri.fromFile(File(it)).toString() } ?: top.anilibris.app.data.imageUrl(account?.avatar)
                 if (avatar != null) Artwork(avatar, 0, Modifier.fillMaxSize())
                 else Icon(Icons.Rounded.Person, "Профиль", Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
             }
         }
+    }
     }
 }
 
@@ -185,11 +214,16 @@ fun SmallBadge(text: String, modifier: Modifier = Modifier, color: Color = Color
 
 @Composable
 fun ViewToggle(grid: Boolean, onChange: (Boolean) -> Unit) {
-    Surface(shape = RoundedCornerShape(12.dp), color = SurfaceDark, border = BorderStroke(1.dp, GlassBorder)) {
-        Row(Modifier.padding(3.dp)) {
-            listOf(true to Icons.Rounded.GridView, false to Icons.Rounded.ViewAgenda).forEach { (value, icon) ->
-                IconButton(onClick = { onChange(value) }, modifier = Modifier.size(32.dp).clip(RoundedCornerShape(9.dp)).background(if (grid == value) MaterialTheme.colorScheme.primaryContainer else Color.Transparent)) {
-                    Icon(icon, if (value) "Плитки" else "Список", Modifier.size(17.dp), tint = if (grid == value) MaterialTheme.colorScheme.primary else TextSecondary)
+    // Сегментированный переключатель: белая панелька и скользящий акцентный сегмент.
+    Panel(shape = RoundedCornerShape(17.dp)) {
+        Box(Modifier.padding(4.dp)) {
+            val segX by animateDpAsState(if (grid) 0.dp else 42.dp, spring(dampingRatio = 0.72f, stiffness = 480f), label = "seg")
+            Box(Modifier.matchParentSize().padding(start = segX).clip(RoundedCornerShape(13.dp)).background(MaterialTheme.colorScheme.primary.copy(alpha = .13f)))
+            Row(Modifier.matchParentSize()) {
+                listOf(true to Icons.Rounded.GridView, false to Icons.Rounded.ViewAgenda).forEach { (value, icon) ->
+                    Box(Modifier.size(42.dp, 34.dp).pressTap { onChange(value) }, contentAlignment = Alignment.Center) {
+                        Icon(icon, if (value) "Плитки" else "Список", Modifier.size(17.dp), tint = if (grid == value) MaterialTheme.colorScheme.primary else TextSecondary)
+                    }
                 }
             }
         }
