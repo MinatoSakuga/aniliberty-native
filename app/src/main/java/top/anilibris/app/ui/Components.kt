@@ -25,6 +25,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
@@ -135,7 +137,7 @@ val PanelShape = RoundedCornerShape(22.dp)
 @Composable
 fun Panel(modifier: Modifier = Modifier, shape: Shape = PanelShape, content: @Composable () -> Unit) {
     Box(
-        modifier.shadow(14.dp, shape, clip = false, ambientColor = Color.Black.copy(alpha = .14f), spotColor = Color.Black.copy(alpha = .20f))
+        modifier.shadow(18.dp, shape, clip = false, ambientColor = Color.Black.copy(alpha = .22f), spotColor = Color.Black.copy(alpha = .30f))
             .clip(shape)
             .background(LocalAppPalette.current.surface)
     ) { content() }
@@ -187,8 +189,8 @@ fun AppGhostButton(text: String, modifier: Modifier = Modifier, enabled: Boolean
 /** Шапка «логотип + AniLibris + аватар» — одна панелька, главная строка каталога. */
 @Composable
 fun AppHeader(account: top.anilibris.app.data.Profile?, localAvatarPath: String?, onAccount: () -> Unit) {
-    Panel(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
-    Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+    Panel(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), shape = RoundedCornerShape(50)) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Brand(Modifier.padding(top = 2.dp).size(35.dp))
         Column(Modifier.weight(1f).padding(start = 10.dp)) {
             Text("AniLibris", color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 18.sp, lineHeight = 19.sp, modifier = Modifier.padding(top = 3.dp))
@@ -215,13 +217,14 @@ fun SmallBadge(text: String, modifier: Modifier = Modifier, color: Color = Color
 @Composable
 fun ViewToggle(grid: Boolean, onChange: (Boolean) -> Unit) {
     // Сегментированный переключатель: белая панелька и скользящий акцентный сегмент.
+    val haptic = LocalHapticFeedback.current
     Panel(shape = RoundedCornerShape(17.dp)) {
         Box(Modifier.padding(4.dp)) {
             val segX by animateDpAsState(if (grid) 0.dp else 42.dp, spring(dampingRatio = 0.72f, stiffness = 480f), label = "seg")
-            Box(Modifier.matchParentSize().padding(start = segX).clip(RoundedCornerShape(13.dp)).background(MaterialTheme.colorScheme.primary.copy(alpha = .13f)))
-            Row(Modifier.matchParentSize()) {
+            Box(Modifier.offset(x = segX).size(42.dp, 34.dp).clip(RoundedCornerShape(13.dp)).background(MaterialTheme.colorScheme.primary.copy(alpha = .13f)))
+            Row {
                 listOf(true to Icons.Rounded.GridView, false to Icons.Rounded.ViewAgenda).forEach { (value, icon) ->
-                    Box(Modifier.size(42.dp, 34.dp).pressTap { onChange(value) }, contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(42.dp, 34.dp).pressTap { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); onChange(value) }, contentAlignment = Alignment.Center) {
                         Icon(icon, if (value) "Плитки" else "Список", Modifier.size(17.dp), tint = if (grid == value) MaterialTheme.colorScheme.primary else TextSecondary)
                     }
                 }

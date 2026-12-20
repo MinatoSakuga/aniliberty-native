@@ -5,13 +5,19 @@ import androidx.compose.foundation.lazy.grid.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clip
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -40,6 +46,28 @@ import top.anilibris.app.data.*
                 ViewToggle(settings.catalogGrid) { value -> vm.repo.store.updateSettings { it.copy(catalogGrid = value) } }
                 Spacer(Modifier.width(2.dp))
                 Box(Modifier.size(38.dp).pressTap(onClick = vm::showFilters), contentAlignment = Alignment.Center) { Icon(Icons.Rounded.Tune, "Фильтры", Modifier.size(20.dp), tint = TextPrimary) }
+            }
+        }
+        // Продолжить просмотр: карточка-панелька под управлением каталога.
+        val continueEntry = library.history.values.filter { it.opened && !it.watched }.maxByOrNull { it.updatedAt }
+        val continueRelease = continueEntry?.let { releases[it.releaseId] }
+        var continueDismissed by rememberSaveable { mutableStateOf(false) }
+        if (!continueDismissed && continueEntry != null && continueRelease != null) {
+            Panel(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 8.dp)) {
+                Row(Modifier.fillMaxWidth().pressTap { vm.openEpisodes(continueRelease.id) }.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    PosterArt(continueRelease, Modifier.size(54.dp, 74.dp).clip(RoundedCornerShape(14.dp)))
+                    Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                        Text("Продолжить просмотр", color = MaterialTheme.colorScheme.primary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Text(continueRelease.name.main, color = TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 3.dp))
+                        Text("${continueEntry.ordinal.toInt()} серия", color = TextSecondary, fontSize = 10.sp, modifier = Modifier.padding(top = 4.dp))
+                    }
+                    Box(Modifier.size(44.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary), contentAlignment = Alignment.Center) {
+                        Icon(Icons.Rounded.PlayArrow, "Смотреть", Modifier.size(24.dp), tint = Color.White)
+                    }
+                    Box(Modifier.padding(start = 6.dp).size(32.dp).pressTap(onClick = { continueDismissed = true }), contentAlignment = Alignment.Center) {
+                        Icon(Icons.Rounded.Close, "Скрыть", Modifier.size(19.dp), tint = TextSecondary)
+                    }
+                }
             }
         }
         if (state.loading && state.ids.isEmpty()) Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) { CircularProgressIndicator() } else LazyVerticalGrid(columns = GridCells.Fixed(if (settings.catalogGrid) 2 else 1), state = gridState, modifier = Modifier.weight(1f).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(if (settings.catalogGrid) 12.dp else 3.dp), contentPadding = PaddingValues(bottom = 120.dp)) {

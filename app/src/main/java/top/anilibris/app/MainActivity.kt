@@ -40,6 +40,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -147,7 +149,7 @@ private fun AppRoot(vm: MainViewModel, incoming: MutableStateFlow<Int?>) {
             enter = fadeIn(tween(280)) + slideInVertically(tween(340, easing = IosEasing)) { it / 2 },
             exit = fadeOut(tween(200)) + slideOutVertically(tween(260, easing = IosEasing)) { it / 2 },
             modifier = Modifier.align(Alignment.BottomCenter)
-        ) { NativeBottomBar(screen) { vm.navigate(it) } }
+        ) { NativeBottomBar(screen, hazeState) { vm.navigate(it) } }
 
         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = if (showBottomBar) 120.dp else 24.dp)) { data -> Snackbar(snackbarData = data, containerColor = SurfaceHigh, contentColor = TextPrimary, actionColor = MaterialTheme.colorScheme.primary) }
 
@@ -202,43 +204,62 @@ private fun SplashScreen() {
 }
 
 @Composable
-private fun NativeBottomBar(screen: Screen, modifier: Modifier = Modifier, navigate: (Screen) -> Unit) {
+private fun NativeBottomBar(screen: Screen, hazeState: HazeState, modifier: Modifier = Modifier, navigate: (Screen) -> Unit) {
     val items = listOf(
         Triple(Screen.CATALOG, "Каталог", Icons.Rounded.VideoLibrary),
         Triple(Screen.SCHEDULE, "Расписание", Icons.Rounded.CalendarMonth),
         Triple(Screen.LIBRARY, "Избранное", Icons.Rounded.Bookmark),
         Triple(Screen.SETTINGS, "Настройки", Icons.Rounded.Settings)
     )
-    // Плавающая панель как отдельные карточки: pill вкладок + круглая кнопка поиска, мягкая тень.
+    val haptic = LocalHapticFeedback.current
+    val searching = screen == Screen.SEARCH
+    // На поиске: сначала «хоп» исчезает кнопка поиска, затем панель с задержкой сдвигается в центр.
+    val gap by animateFloatAsState(if (searching) 0.30f else 0.02f, tween(460, delayMillis = if (searching) 210 else 40, easing = IosEasing), label = "barGap")
+    val pillShape = RoundedCornerShape(28.dp)
     Row(
         modifier.fillMaxWidth()
             .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom))
             .padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
+        Spacer(Modifier.weight(gap).fillMaxHeight())
         Row(
             Modifier.weight(1f).height(56.dp)
-                .shadow(18.dp, RoundedCornerShape(28.dp), clip = false, ambientColor = Color.Black.copy(alpha = .20f), spotColor = Color.Black.copy(alpha = .28f))
-                .clip(RoundedCornerShape(28.dp))
-                .background(LocalAppPalette.current.surface)
-                .padding(horizontal = 2.dp),
+                .shadow(20.dp, pillShape, clip = false, ambientColor = Color.Black.copy(alpha = .22f), spotColor = Color.Black.copy(alpha = .30f))
+                .clip(pillShape)
+                .background(LocalAppPalette.current.surface.copy(alpha = .55f))
+                .hazeChild(state = hazeState, shape = pillShape, style = HazeStyle(tint = LocalAppPalette.current.navTint, blurRadius = 28.dp, noiseFactor = .06f))
+                .padding(horizontal = 5.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             items.forEachIndexed { index, (target, label, icon) ->
                 if (index > 0) Spacer(Modifier.weight(1f, fill = true).fillMaxHeight())
                 val selected = screen == target || (target == Screen.CATALOG && screen == Screen.SEARCH) || (target == Screen.SETTINGS && screen == Screen.HISTORY)
-                NavPillItem(selected, label, icon) { navigate(target) }
+                NavPillItem(selected, label, icon) {
+                    if (!selected) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    navigate(target)
+                }
             }
         }
-        Spacer(Modifier.width(10.dp))
-        Box(
-            Modifier.size(56.dp)
-                .shadow(18.dp, CircleShape, clip = false, ambientColor = Color.Black.copy(alpha = .20f), spotColor = Color.Black.copy(alpha = .28f))
-                .clip(CircleShape)
-                .background(LocalAppPalette.current.surface)
-                .pressTap { navigate(Screen.SEARCH) },
-            contentAlignment = Alignment.Center
-        ) { Icon(Icons.Rounded.Search, "Поиск", Modifier.size(23.dp), tint = TextPrimary) }
+        Spacer(Modifier.weight(gap).fillMaxHeight())
+        AnimatedVisibility(
+            visible = !searching,
+            enter = fadeIn(tween(300, delayMillis = 330)) + scaleIn(initialScale = .7f, animationSpec = tween(330, delayMillis = 330, easing = IosEasing)),
+            exit = fadeOut(tween(170)) + scaleOut(targetScale = .7f, animationSpec = tween(170, easing = IosEasing))
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Spacer(Modifier.width(10.dp))
+                Box(
+                    Modifier.size(56.dp)
+                        .shadow(20.dp, CircleShape, clip = false, ambientColor = Color.Black.copy(alpha = .22f), spotColor = Color.Black.copy(alpha = .30f))
+                        .clip(CircleShape)
+                        .background(LocalAppPalette.current.surface.copy(alpha = .55f))
+                        .hazeChild(state = hazeState, shape = CircleShape, style = HazeStyle(tint = LocalAppPalette.current.navTint, blurRadius = 28.dp, noiseFactor = .06f))
+                        .pressTap { if (!searching) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); navigate(Screen.SEARCH) },
+                    contentAlignment = Alignment.Center
+                ) { Icon(Icons.Rounded.Search, "Поиск", Modifier.size(23.dp), tint = TextPrimary) }
+            }
+        }
     }
 }
 

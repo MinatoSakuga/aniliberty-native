@@ -118,7 +118,7 @@ private val typo = Typography(
     val dark = themeMode != "light"
     val palette = if (dark) LocalAppPalette.current else AppPalette(
         dark = false,
-        bg = Color(0xFFF6F7FA), surface = Color(0xFFFFFFFF), surfaceHigh = Color(0xFFECEEF4),
+        bg = Color(0xFFFFFFFF), surface = Color(0xFFFFFFFF), surfaceHigh = Color(0xFFECEEF4),
         text = Color(0xFF17181C), textSecondary = Color(0xFF494C56), textDim = Color(0xFF666A75),
         outline = Color(0xFFC7CAD4),
         glassFill = Color.White.copy(alpha = .55f), glassBorder = Color(0xFF101113).copy(alpha = .10f),

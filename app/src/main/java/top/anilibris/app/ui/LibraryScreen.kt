@@ -117,15 +117,16 @@ private fun LibraryTabs(
     val haptic = LocalHapticFeedback.current
     val favoriteSelected = selected == "favorite"
 
-    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState(), enabled = dragging == null), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+    Panel(Modifier.fillMaxWidth()) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp).horizontalScroll(rememberScrollState(), enabled = dragging == null), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
         // «Избранное» закреплено первым и не участвует в перетаскивании.
         val chipShape = RoundedCornerShape(18.dp)
         Surface(
             shape = chipShape,
-            color = if (favoriteSelected) MaterialTheme.colorScheme.primary.copy(alpha = .13f) else LocalAppPalette.current.surface,
+            color = if (favoriteSelected) MaterialTheme.colorScheme.primary.copy(alpha = .13f) else Color.Transparent,
             contentColor = if (favoriteSelected) MaterialTheme.colorScheme.primary else TextPrimary,
             border = BorderStroke(1.dp, if (favoriteSelected) MaterialTheme.colorScheme.primary.copy(alpha = .5f) else Color.Transparent),
-            modifier = Modifier.height(44.dp).shadow(10.dp, chipShape, clip = false, ambientColor = Color.Black.copy(alpha = .12f), spotColor = Color.Black.copy(alpha = .16f)).pressTap { if (dragging == null) onSelect("favorite") }.semantics {
+            modifier = Modifier.height(40.dp).pressTap { if (dragging == null) onSelect("favorite") }.semantics {
                 contentDescription = if (favoriteSelected) "Избранное, $favoriteCount, нажмите ещё раз чтобы поменять порядок" else "Избранное, $favoriteCount"
             }
         ) {
@@ -142,10 +143,10 @@ private fun LibraryTabs(
             val scale by animateFloatAsState(if (dragging == key) 1.09f else 1f, label = "tab-scale")
             Surface(
                 shape = chipShape,
-                color = if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = .13f) else LocalAppPalette.current.surface,
+                color = if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = .13f) else Color.Transparent,
                 contentColor = if (isSelected) MaterialTheme.colorScheme.primary else TextPrimary,
                 border = BorderStroke(1.dp, if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = .5f) else Color.Transparent),
-                modifier = Modifier.width(112.dp).height(44.dp).shadow(10.dp, chipShape, clip = false, ambientColor = Color.Black.copy(alpha = .12f), spotColor = Color.Black.copy(alpha = .16f)).pressTap { if (dragging == null) onSelect(key) }.zIndex(if (dragging == key) 2f else 0f).graphicsLayer { scaleX = scale; scaleY = scale }.pointerInput(key) {
+                modifier = Modifier.width(112.dp).height(40.dp).pressTap { if (dragging == null) onSelect(key) }.zIndex(if (dragging == key) 2f else 0f).graphicsLayer { scaleX = scale; scaleY = scale }.pointerInput(key) {
                     detectDragGesturesAfterLongPress(
                         onDragStart = { dragging = key; dragX = 0f; haptic.performHapticFeedback(HapticFeedbackType.LongPress) },
                         onDragEnd = { dragging = null; dragX = 0f },
@@ -168,4 +169,5 @@ private fun LibraryTabs(
             }
         }
     }
+}
 }

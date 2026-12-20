@@ -57,8 +57,9 @@ import top.anilibris.app.data.*
             }
         }
         item {
-            Column(Modifier.padding(horizontal = 22.dp)) {
-                Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Panel(Modifier.padding(horizontal = 16.dp).padding(bottom = 8.dp)) {
+            Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                     Button(onClick = { vm.openEpisodes(id) }, modifier = Modifier.weight(1f).height(46.dp), shape = RoundedCornerShape(13.dp), contentPadding = PaddingValues(horizontal = 8.dp)) { Icon(Icons.Rounded.PlayArrow, null, Modifier.size(18.dp)); Text("СМОТРЕТЬ", fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.7.sp, maxLines = 1, softWrap = false, modifier = Modifier.padding(start = 5.dp)) }
                     OutlinedButton(onClick = { vm.openCollection(id) }, modifier = Modifier.weight(1f).height(46.dp), shape = RoundedCornerShape(13.dp), contentPadding = PaddingValues(horizontal = 8.dp)) { Icon(if (kind != null) Icons.Rounded.Check else Icons.Rounded.Add, null, Modifier.size(16.dp)); Text((kind?.title ?: "В коллекцию").uppercase(), fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.5.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 5.dp)) }
                     NotificationBell(reminded, updates.containsKey(id), { vm.repo.toggleReminder(id) }, Modifier.size(42.dp))
@@ -66,29 +67,36 @@ import top.anilibris.app.data.*
                 if (updates.containsKey(id)) Text("Вышла новая серия ${updates[id]?.ordinal?.toInt() ?: ""}. Уже можно смотреть.", color = MaterialTheme.colorScheme.primary, fontSize = 11.sp, modifier = Modifier.padding(top = 8.dp))
                 OutlinedButton(onClick = { vm.openEpisodes(id) }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp), shape = RoundedCornerShape(13.dp)) { Icon(Icons.Rounded.VideoLibrary, null, Modifier.size(18.dp)); Text("  ВСЕ СЕРИИ · ${episodes.size}", fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.7.sp) }
             }
+            }
         }
         item {
             val description = release.description?.takeIf { it.isNotBlank() } ?: "Описание появится после загрузки данных."
             var expanded by remember(id) { mutableStateOf(false) }
-            Column(Modifier.padding(horizontal = 22.dp, vertical = 8.dp)) {
+            Panel(Modifier.padding(horizontal = 16.dp).padding(bottom = 8.dp)) {
+            Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                 Text(description, color = TextSecondary, fontSize = 12.sp, lineHeight = 20.sp, maxLines = if (expanded) Int.MAX_VALUE else 5, overflow = TextOverflow.Ellipsis)
                 if (description.length > 220) TextButton(onClick = { expanded = !expanded }, contentPadding = PaddingValues(0.dp)) { Text((if (expanded) "Свернуть" else "Читать полностью").uppercase(), fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.5.sp) }
             }
+            }
         }
         if (voice.isNotEmpty()) item {
-            Column(Modifier.padding(horizontal = 22.dp).padding(bottom = 4.dp)) {
+            Panel(Modifier.padding(horizontal = 16.dp).padding(bottom = 8.dp)) {
+            Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                 Text("Озвучка", color = TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 6.dp)) {
                     voice.forEach { name -> AppChip(name) }
                 }
             }
+            }
         }
         if (release.genres.isNotEmpty()) item {
-            Column(Modifier.padding(horizontal = 22.dp).padding(bottom = 2.dp)) {
+            Panel(Modifier.padding(horizontal = 16.dp).padding(bottom = 8.dp)) {
+            Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                 Text("Жанры", color = TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 6.dp)) {
                     release.genres.forEach { genre -> AppChip(genre.name, onClick = { vm.repo.loadCatalog(true, CatalogFilter(genres = setOf(genre.id))); vm.closeDetail(); vm.navigate(top.anilibris.app.Screen.CATALOG) }) }
                 }
+            }
             }
         }
         // ---- части франшизы: сворачивающийся список, по умолчанию свёрнут ----
