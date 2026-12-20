@@ -76,6 +76,7 @@ class MainActivity : ComponentActivity() {
                 else { requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED; controller.show(WindowInsetsCompat.Type.systemBars()) }
                 onDispose { requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED; controller.show(WindowInsetsCompat.Type.systemBars()) }
             }
+            SideEffect { Motion.reduced = settings.reduceMotion }
             AniTheme(settings.accent, settings.themeMode) { AppRoot(vm, incoming) }
         }
     }
@@ -119,7 +120,7 @@ private fun AppRoot(vm: MainViewModel, incoming: MutableStateFlow<Int?>) {
             AnimatedContent(
                 targetState = screen,
                 transitionSpec = {
-                    (fadeIn(tween(320, easing = IosEasing)) + scaleIn(initialScale = .955f, animationSpec = tween(430, easing = IosEasing))) togetherWith (fadeOut(tween(220)) + scaleOut(targetScale = 1.035f, animationSpec = tween(360, easing = IosEasing)))
+                    (fadeIn(mtween(320, easing = IosEasing)) + scaleIn(initialScale = .955f, animationSpec = mtween(430, easing = IosEasing))) togetherWith (fadeOut(mtween(220)) + scaleOut(targetScale = 1.035f, animationSpec = mtween(360, easing = IosEasing)))
                 },
                 modifier = Modifier.fillMaxSize(),
                 label = "tab"
@@ -138,16 +139,16 @@ private fun AppRoot(vm: MainViewModel, incoming: MutableStateFlow<Int?>) {
         // Релиз поверх вкладок: непрозрачная страница выезжает сбоку — стек iOS.
         AnimatedVisibility(
             visible = detail != null,
-            enter = slideInHorizontally(tween(430, easing = IosEasing)) { it },
-            exit = slideOutHorizontally(tween(410, easing = IosEasing)) { it },
+            enter = slideInHorizontally(mtween(430, easing = IosEasing)) { it },
+            exit = slideOutHorizontally(mtween(410, easing = IosEasing)) { it },
             modifier = Modifier.fillMaxSize()
         ) { detail?.let { Box(Modifier.fillMaxSize().background(Bg).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))) { DetailScreen(vm, it) } } }
 
         // Нижняя плавно уезжает при открытии релиза/плеера.
         AnimatedVisibility(
             visible = showBottomBar,
-            enter = fadeIn(tween(280)) + slideInVertically(tween(340, easing = IosEasing)) { it / 2 },
-            exit = fadeOut(tween(200)) + slideOutVertically(tween(260, easing = IosEasing)) { it / 2 },
+            enter = fadeIn(mtween(280)) + slideInVertically(mtween(340, easing = IosEasing)) { it / 2 },
+            exit = fadeOut(mtween(200)) + slideOutVertically(mtween(260, easing = IosEasing)) { it / 2 },
             modifier = Modifier.align(Alignment.BottomCenter)
         ) { NativeBottomBar(screen, hazeState, searching = screen == Screen.SEARCH || detail != null) { vm.switchTab(it) } }
 
@@ -165,23 +166,23 @@ private fun AppRoot(vm: MainViewModel, incoming: MutableStateFlow<Int?>) {
         // Плеер выезжает снизу на всю ширину — непрозрачная полноэкранная модалка.
         AnimatedVisibility(
             visible = player != null,
-            enter = slideInVertically(tween(430, easing = IosEasing)) { it },
-            exit = slideOutVertically(tween(340, easing = IosEasing)) { it }
+            enter = slideInVertically(mtween(430, easing = IosEasing)) { it },
+            exit = slideOutVertically(mtween(340, easing = IosEasing)) { it }
         ) { player?.let { Box(Modifier.fillMaxSize().background(Color.Black)) { PlayerScreen(vm, it) } } }
 
         // Экран входа — только если нет сохранённого входа; сплэш его скрывает.
         AnimatedVisibility(
             visible = !entered && !splashVisible,
-            enter = fadeIn(tween(420)) + slideInVertically(tween(460, easing = IosEasing)) { it / 14 } + scaleIn(initialScale = .97f, animationSpec = tween(460, easing = IosEasing)),
-            exit = fadeOut(tween(340)) + scaleOut(targetScale = 1.02f, animationSpec = tween(400, easing = IosEasing)),
+            enter = fadeIn(mtween(420)) + slideInVertically(mtween(460, easing = IosEasing)) { it / 14 } + scaleIn(initialScale = .97f, animationSpec = mtween(460, easing = IosEasing)),
+            exit = fadeOut(mtween(340)) + scaleOut(targetScale = 1.02f, animationSpec = mtween(400, easing = IosEasing)),
             modifier = Modifier.fillMaxSize()
         ) { LoginScreen(vm) { gateSkipped = true } }
 
         // Стартовая страница: логотип, название и полоска загрузки внизу.
         AnimatedVisibility(
             visible = splashVisible,
-            enter = fadeIn(tween(300)),
-            exit = fadeOut(tween(430, easing = IosEasing)),
+            enter = fadeIn(mtween(300)),
+            exit = fadeOut(mtween(430, easing = IosEasing)),
             modifier = Modifier.fillMaxSize()
         ) { SplashScreen() }
     }
@@ -213,9 +214,9 @@ private fun NativeBottomBar(screen: Screen, hazeState: HazeState, searching: Boo
     val haptic = LocalHapticFeedback.current
     // Все размеры считаются из трёх плавных значений (без AnimatedVisibility в ряду), поэтому панель не дёргается:
     // 1) кнопка поиска уменьшается в себя; 2) её место схлопывается; 3) панель с задержкой едет к центру.
-    val circleP by animateFloatAsState(if (searching) 0f else 1f, tween(if (searching) 200 else 380, delayMillis = if (searching) 0 else 330, easing = IosEasing), label = "searchScale")
-    val reserveP by animateFloatAsState(if (searching) 0f else 1f, tween(if (searching) 300 else 360, delayMillis = if (searching) 180 else 200, easing = IosEasing), label = "searchReserve")
-    val moveP by animateFloatAsState(if (searching) 1f else 0f, tween(460, delayMillis = if (searching) 230 else 40, easing = IosEasing), label = "barMove")
+    val circleP by animateFloatAsState(if (searching) 0f else 1f, mtween(if (searching) 200 else 380, delayMillis = if (searching) 0 else 330, easing = IosEasing), label = "searchScale")
+    val reserveP by animateFloatAsState(if (searching) 0f else 1f, mtween(if (searching) 300 else 360, delayMillis = if (searching) 180 else 200, easing = IosEasing), label = "searchReserve")
+    val moveP by animateFloatAsState(if (searching) 1f else 0f, mtween(460, delayMillis = if (searching) 230 else 40, easing = IosEasing), label = "barMove")
     val pillShape = RoundedCornerShape(28.dp)
     BoxWithConstraints(
         modifier.fillMaxWidth()
@@ -271,9 +272,9 @@ private fun NativeBottomBar(screen: Screen, hazeState: HazeState, searching: Boo
 /** Вкладка панели: неактивна — только иконка; активна — pill, из которого плавно выезжает текст. */
 @Composable
 private fun NavPillItem(selected: Boolean, label: String, icon: ImageVector, onClick: () -> Unit) {
-    val pillBg by animateColorAsState(if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.13f) else Color.Transparent, tween(420, easing = IosEasing), label = "pillBg")
-    val fg by animateColorAsState(if (selected) MaterialTheme.colorScheme.primary else TextSecondary, tween(380, easing = IosEasing), label = "pillFg")
-    val iconScale by animateFloatAsState(if (selected) 1.1f else 1f, spring(dampingRatio = 0.5f, stiffness = 620f), label = "iconScale")
+    val pillBg by animateColorAsState(if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.13f) else Color.Transparent, mtween(420, easing = IosEasing), label = "pillBg")
+    val fg by animateColorAsState(if (selected) MaterialTheme.colorScheme.primary else TextSecondary, mtween(380, easing = IosEasing), label = "pillFg")
+    val iconScale by animateFloatAsState(if (selected) 1.1f else 1f, mspring(dampingRatio = 0.5f, stiffness = 620f), label = "iconScale")
     Surface(
         shape = RoundedCornerShape(21.dp),
         color = pillBg,
@@ -284,8 +285,8 @@ private fun NavPillItem(selected: Boolean, label: String, icon: ImageVector, onC
             Icon(icon, label, Modifier.size(20.dp).graphicsLayer { scaleX = iconScale; scaleY = iconScale }, tint = fg)
             AnimatedVisibility(
                 visible = selected,
-                enter = expandHorizontally(tween(430, easing = IosEasing), expandFrom = Alignment.Start) + fadeIn(tween(330, easing = IosEasing)) + slideInHorizontally(tween(430, easing = IosEasing)) { -it / 3 },
-                exit = shrinkHorizontally(tween(330, easing = IosEasing), shrinkTowards = Alignment.Start) + fadeOut(tween(210)) + slideOutHorizontally(tween(300, easing = IosEasing)) { -it / 3 }
+                enter = expandHorizontally(mtween(430, easing = IosEasing), expandFrom = Alignment.Start) + fadeIn(mtween(330, easing = IosEasing)) + slideInHorizontally(mtween(430, easing = IosEasing)) { -it / 3 },
+                exit = shrinkHorizontally(mtween(330, easing = IosEasing), shrinkTowards = Alignment.Start) + fadeOut(mtween(210)) + slideOutHorizontally(mtween(300, easing = IosEasing)) { -it / 3 }
             ) {
                 Text(label, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false, modifier = Modifier.padding(start = 5.dp, end = 1.dp))
             }

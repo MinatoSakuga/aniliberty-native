@@ -91,8 +91,8 @@ fun ProfileEditSheet(vm: MainViewModel, onDismiss: () -> Unit) {
                 }
             }
 
-            AppButton("Сохранить профиль", Modifier.fillMaxWidth().padding(top = 12.dp), onClick = onDismiss)
-            AppGhostButton("Вернуться", Modifier.fillMaxWidth().padding(top = 9.dp), onClick = onDismiss)
+            CapsuleButton("Сохранить профиль", Modifier.fillMaxWidth().padding(top = 14.dp), onClick = onDismiss)
+            CapsuleButton("Вернуться", Modifier.fillMaxWidth().padding(top = 10.dp), filled = false, onClick = onDismiss)
         }
     }
 }

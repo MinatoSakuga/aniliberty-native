@@ -1,1 +1,3 @@
 signing/upload.keystore
+app/build/
+.gradle/

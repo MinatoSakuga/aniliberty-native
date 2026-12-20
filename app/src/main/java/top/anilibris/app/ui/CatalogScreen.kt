@@ -44,8 +44,8 @@ import top.anilibris.app.data.*
         val accountOpen by vm.accountVisible.collectAsStateWithLifecycle()
         AnimatedVisibility(
             visible = accountOpen,
-            enter = expandVertically(tween(440, easing = IosEasing), expandFrom = Alignment.Top) + slideInVertically(tween(440, easing = IosEasing)) { -it },
-            exit = shrinkVertically(tween(320, easing = IosEasing), shrinkTowards = Alignment.Top) + slideOutVertically(tween(320, easing = IosEasing)) { -it } + fadeOut(tween(220))
+            enter = expandVertically(mtween(440, easing = IosEasing), expandFrom = Alignment.Top) + slideInVertically(mtween(440, easing = IosEasing)) { -it },
+            exit = shrinkVertically(mtween(320, easing = IosEasing), shrinkTowards = Alignment.Top) + slideOutVertically(mtween(320, easing = IosEasing)) { -it } + fadeOut(mtween(220))
         ) { ProfileMenu(vm) }
         Panel(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 8.dp)) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 13.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {

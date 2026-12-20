@@ -126,7 +126,7 @@ fun EmptyState(icon: ImageVector, title: String, text: String, button: String? =
 fun Modifier.pressTap(scale: Float = 0.955f, onClick: () -> Unit): Modifier {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
-    val s by animateFloatAsState(if (pressed) scale else 1f, spring(dampingRatio = 0.55f, stiffness = 900f), label = "press")
+    val s by animateFloatAsState(if (pressed) scale else 1f, mspring(dampingRatio = 0.55f, stiffness = 900f), label = "press")
     return this.clickable(interactionSource = interaction, indication = null, onClick = onClick)
         .graphicsLayer { scaleX = s; scaleY = s }
 }
@@ -153,7 +153,7 @@ val IosEasing: Easing = CubicBezierEasing(0.32f, 0.72f, 0f, 1f)
 @Composable
 private fun Modifier.pressScale(interaction: MutableInteractionSource, factor: Float = 0.955f): Modifier {
     val pressed by interaction.collectIsPressedAsState()
-    val scale by animateFloatAsState(if (pressed) factor else 1f, spring(dampingRatio = 0.55f, stiffness = 900f), label = "press")
+    val scale by animateFloatAsState(if (pressed) factor else 1f, mspring(dampingRatio = 0.55f, stiffness = 900f), label = "press")
     return this.graphicsLayer { scaleX = scale; scaleY = scale }
 }
 
@@ -220,7 +220,7 @@ fun ViewToggle(grid: Boolean, onChange: (Boolean) -> Unit) {
     val haptic = LocalHapticFeedback.current
     Panel(shape = RoundedCornerShape(17.dp)) {
         Box(Modifier.padding(4.dp)) {
-            val segX by animateDpAsState(if (grid) 0.dp else 42.dp, spring(dampingRatio = 0.72f, stiffness = 480f), label = "seg")
+            val segX by animateDpAsState(if (grid) 0.dp else 42.dp, mspring(dampingRatio = 0.72f, stiffness = 480f), label = "seg")
             Box(Modifier.offset(x = segX).size(42.dp, 34.dp).clip(RoundedCornerShape(13.dp)).background(MaterialTheme.colorScheme.primary.copy(alpha = .13f)))
             Row {
                 listOf(true to Icons.Rounded.GridView, false to Icons.Rounded.ViewAgenda).forEach { (value, icon) ->
@@ -344,5 +344,50 @@ fun NotificationBell(reminded: Boolean, hasUpdate: Boolean, onClick: () -> Unit,
             contentColor = MaterialTheme.colorScheme.onPrimary,
             modifier = Modifier.align(Alignment.TopEnd).padding(top = 4.dp, end = 4.dp).size(15.dp)
         ) { Box(contentAlignment = Alignment.Center) { Icon(Icons.Rounded.Check, "Вышла новая серия", Modifier.size(10.dp)) } }
+    }
+}
+
+/** Кнопка-капсула в стиле панелек: заполненная (акцент) или белая панелька. */
+@Composable
+fun CapsuleButton(text: String, modifier: Modifier = Modifier, filled: Boolean = true, onClick: () -> Unit) {
+    val capsule = RoundedCornerShape(50)
+    val bg = if (filled) MaterialTheme.colorScheme.primary else LocalAppPalette.current.surface
+    val fg = if (filled) MaterialTheme.colorScheme.onPrimary else TextPrimary
+    Box(
+        modifier.height(52.dp)
+            .shadow(if (filled) 14.dp else 18.dp, capsule, clip = false, ambientColor = Color.Black.copy(alpha = .20f), spotColor = Color.Black.copy(alpha = .26f))
+            .clip(capsule)
+            .background(bg)
+            .pressTap(onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) { Text(text.uppercase(), color = fg, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp) }
+}
+
+/** Сегментированный переключатель внутри панельки: скользящий акцентный сегмент. */
+@Composable
+fun <T> PanelSegments(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit) {
+    val index = options.indexOfFirst { it.first == selected }.coerceAtLeast(0)
+    val haptic = LocalHapticFeedback.current
+    val capsule = RoundedCornerShape(50)
+    Panel(Modifier.fillMaxWidth(), shape = capsule) {
+        BoxWithConstraints(Modifier.fillMaxWidth().height(46.dp).padding(5.dp)) {
+            val segW = maxWidth / options.size
+            val x by animateDpAsState(segW * index, mspring(dampingRatio = .72f, stiffness = 480f), label = "segment")
+            Box(Modifier.offset(x = x).width(segW).fillMaxHeight().clip(capsule).background(MaterialTheme.colorScheme.primary))
+            Row(Modifier.fillMaxSize()) {
+                options.forEachIndexed { i, (value, label) ->
+                    val on = i == index
+                    Box(
+                        Modifier.weight(1f).fillMaxHeight().pressTap {
+                            if (!on) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onSelect(value)
+                        },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(label.uppercase(), fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.5.sp, maxLines = 1, color = if (on) MaterialTheme.colorScheme.onPrimary else TextPrimary)
+                    }
+                }
+            }
+        }
     }
 }
