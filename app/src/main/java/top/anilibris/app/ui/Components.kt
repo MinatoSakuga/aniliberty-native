@@ -137,7 +137,7 @@ val PanelShape = RoundedCornerShape(22.dp)
 @Composable
 fun Panel(modifier: Modifier = Modifier, shape: Shape = PanelShape, content: @Composable () -> Unit) {
     Box(
-        modifier.shadow(18.dp, shape, clip = false, ambientColor = Color.Black.copy(alpha = .22f), spotColor = Color.Black.copy(alpha = .30f))
+        modifier.shadow(22.dp, shape, clip = false, ambientColor = Color.Black.copy(alpha = .40f), spotColor = Color.Black.copy(alpha = .50f))
             .clip(shape)
             .background(LocalAppPalette.current.surface)
     ) { content() }
@@ -355,7 +355,7 @@ fun CapsuleButton(text: String, modifier: Modifier = Modifier, filled: Boolean =
     val fg = if (filled) MaterialTheme.colorScheme.onPrimary else TextPrimary
     Box(
         modifier.height(52.dp)
-            .shadow(if (filled) 14.dp else 18.dp, capsule, clip = false, ambientColor = Color.Black.copy(alpha = .20f), spotColor = Color.Black.copy(alpha = .26f))
+            .shadow(if (filled) 14.dp else 18.dp, capsule, clip = false, ambientColor = Color.Black.copy(alpha = .34f), spotColor = Color.Black.copy(alpha = .44f))
             .clip(capsule)
             .background(bg)
             .pressTap(onClick = onClick),

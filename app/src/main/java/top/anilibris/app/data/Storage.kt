@@ -73,6 +73,9 @@ class LocalStore(private val context: Context) {
         if (settings.value.uiVersion < 3) updateSettings { it.copy(themeMode = "light", uiVersion = 3) }
         applyLauncherIcon(settings.value.themeMode)
     }
+    private var iconPending = false
+    /** Вызывается, когда приложение уходит в фон: тогда безопасно сменить значок. */
+    fun syncLauncherIcon() { if (iconPending) { iconPending = false; applyLauncherIcon(settings.value.themeMode) } }
     /** Иконка приложения следует теме: светлая тема — светлый значок, тёмная — тёмный. */
     private fun applyLauncherIcon(themeMode: String) {
         runCatching {
@@ -86,7 +89,8 @@ class LocalStore(private val context: Context) {
         val previous = settings.value
         val next = transform(settings.value)
         settings.value = next
-        if (next.themeMode != previous.themeMode) applyLauncherIcon(next.themeMode)
+        // Иконку меняем не сразу (смена launcher-алиаса перезапускает приложение), а при уходе в фон.
+        if (next.themeMode != previous.themeMode) iconPending = true
         prefs.edit().putString("settings", json.encodeToString(Settings.serializer(), next)).apply()
     }
     fun updateLocalProfile(transform: (LocalProfile) -> LocalProfile) {

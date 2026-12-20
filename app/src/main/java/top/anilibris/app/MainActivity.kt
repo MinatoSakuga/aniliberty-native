@@ -80,6 +80,10 @@ class MainActivity : ComponentActivity() {
             AniTheme(settings.accent, settings.themeMode) { AppRoot(vm, incoming) }
         }
     }
+    override fun onStop() {
+        super.onStop()
+        (application as AniLibrisApplication).container.repository.store.syncLauncherIcon()
+    }
     override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); setIntent(intent); incoming.value = intent.getIntExtra("release_id", -1).takeIf { it > 0 } }
 }
 
@@ -231,7 +235,7 @@ private fun NativeBottomBar(screen: Screen, hazeState: HazeState, searching: Boo
             Spacer(Modifier.width(unit * gap))
             Row(
                 Modifier.width(unit).height(56.dp)
-                    .shadow(20.dp, pillShape, clip = false, ambientColor = Color.Black.copy(alpha = .22f), spotColor = Color.Black.copy(alpha = .30f))
+                    .shadow(20.dp, pillShape, clip = false, ambientColor = Color.Black.copy(alpha = .40f), spotColor = Color.Black.copy(alpha = .50f))
                     .clip(pillShape)
                     .background(LocalAppPalette.current.surface.copy(alpha = .55f))
                     .hazeChild(state = hazeState, shape = pillShape, style = HazeStyle(tint = LocalAppPalette.current.navTint, blurRadius = 28.dp, noiseFactor = .06f))
@@ -256,7 +260,7 @@ private fun NativeBottomBar(screen: Screen, hazeState: HazeState, searching: Boo
                 ) {
                     Box(
                         Modifier.fillMaxSize()
-                            .shadow(20.dp, CircleShape, clip = false, ambientColor = Color.Black.copy(alpha = .22f), spotColor = Color.Black.copy(alpha = .30f))
+                            .shadow(20.dp, CircleShape, clip = false, ambientColor = Color.Black.copy(alpha = .40f), spotColor = Color.Black.copy(alpha = .50f))
                             .clip(CircleShape)
                             .background(LocalAppPalette.current.surface.copy(alpha = .55f))
                             .hazeChild(state = hazeState, shape = CircleShape, style = HazeStyle(tint = LocalAppPalette.current.navTint, blurRadius = 28.dp, noiseFactor = .06f))

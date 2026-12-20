@@ -50,7 +50,7 @@ import java.util.Locale
                 names.forEachIndexed { index, name ->
                     val date = monday.plusDays(index.toLong())
                     val dayShape = RoundedCornerShape(18.dp)
-                    Surface(shape = dayShape, color = if (selected == index) MaterialTheme.colorScheme.primary else LocalAppPalette.current.surface, border = if (date == LocalDate.now() && selected != index) BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = .5f)) else null, modifier = Modifier.weight(1f).height(66.dp).shadow(12.dp, dayShape, clip = false, ambientColor = Color.Black.copy(alpha = .18f), spotColor = Color.Black.copy(alpha = .24f)).pressTap { vm.selectDay(index) }) {
+                    Surface(shape = dayShape, color = if (selected == index) MaterialTheme.colorScheme.primary else LocalAppPalette.current.surface, border = if (date == LocalDate.now() && selected != index) BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = .5f)) else null, modifier = Modifier.weight(1f).height(66.dp).shadow(12.dp, dayShape, clip = false, ambientColor = Color.Black.copy(alpha = .30f), spotColor = Color.Black.copy(alpha = .40f)).pressTap { vm.selectDay(index) }) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                             Text(name, fontSize = 9.sp, color = if (selected == index) MaterialTheme.colorScheme.onPrimary.copy(alpha = .75f) else TextSecondary)
                             Text(date.dayOfMonth.toString(), fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 6.dp))

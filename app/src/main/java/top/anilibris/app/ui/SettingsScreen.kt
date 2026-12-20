@@ -140,7 +140,7 @@ import top.anilibris.app.MainViewModel
     ) {
         Box(
             Modifier.offset(x = thumbX, y = 3.dp).size(22.dp)
-                .shadow(4.dp, CircleShape, clip = false, ambientColor = Color.Black.copy(alpha = .22f), spotColor = Color.Black.copy(alpha = .26f))
+                .shadow(4.dp, CircleShape, clip = false, ambientColor = Color.Black.copy(alpha = .34f), spotColor = Color.Black.copy(alpha = .42f))
                 .clip(CircleShape).background(Color.White)
         )
     }
