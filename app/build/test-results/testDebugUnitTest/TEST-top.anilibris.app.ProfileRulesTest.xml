@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="top.anilibris.app.ProfileRulesTest" tests="8" skipped="0" failures="0" errors="0" timestamp="2026-12-13T15:44:49" hostname="e2b.local" time="0.051">
+<testsuite name="top.anilibris.app.ProfileRulesTest" tests="8" skipped="0" failures="0" errors="0" timestamp="2026-12-20T19:35:13" hostname="e2b.local" time="0.042">
   <properties/>
   <testcase name="statsSplitsNightAndMorning" classname="top.anilibris.app.ProfileRulesTest" time="0.025"/>
   <testcase name="framesUnlockByProgress" classname="top.anilibris.app.ProfileRulesTest" time="0.003"/>
   <testcase name="scoreToNextIsNonNegative" classname="top.anilibris.app.ProfileRulesTest" time="0.0"/>
-  <testcase name="badgesUnlockByThresholds" classname="top.anilibris.app.ProfileRulesTest" time="0.012"/>
-  <testcase name="weekRunCountsOneTitleInSevenDays" classname="top.anilibris.app.ProfileRulesTest" time="0.003"/>
-  <testcase name="statsCountsOpenedWatchedAndFavorites" classname="top.anilibris.app.ProfileRulesTest" time="0.001"/>
-  <testcase name="streakCountsConsecutiveDays" classname="top.anilibris.app.ProfileRulesTest" time="0.0"/>
-  <testcase name="levelTitleScalesWithLevel" classname="top.anilibris.app.ProfileRulesTest" time="0.001"/>
+  <testcase name="badgesUnlockByThresholds" classname="top.anilibris.app.ProfileRulesTest" time="0.005"/>
+  <testcase name="weekRunCountsOneTitleInSevenDays" classname="top.anilibris.app.ProfileRulesTest" time="0.006"/>
+  <testcase name="statsCountsOpenedWatchedAndFavorites" classname="top.anilibris.app.ProfileRulesTest" time="0.0"/>
+  <testcase name="streakCountsConsecutiveDays" classname="top.anilibris.app.ProfileRulesTest" time="0.001"/>
+  <testcase name="levelTitleScalesWithLevel" classname="top.anilibris.app.ProfileRulesTest" time="0.0"/>
   <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[]]></system-err>
 </testsuite>

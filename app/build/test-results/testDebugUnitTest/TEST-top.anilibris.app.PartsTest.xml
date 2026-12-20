@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="top.anilibris.app.PartsTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-12-13T15:44:49" hostname="e2b.local" time="0.016">
+<testsuite name="top.anilibris.app.PartsTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-12-20T19:35:13" hostname="e2b.local" time="0.017">
   <properties/>
   <testcase name="partsIgnoreHyphenatedOtherFranchises" classname="top.anilibris.app.PartsTest" time="0.004"/>
-  <testcase name="baseKeepsShortPrefixesBeforeColon" classname="top.anilibris.app.PartsTest" time="0.001"/>
-  <testcase name="baseStripsSuffixesAndColonTails" classname="top.anilibris.app.PartsTest" time="0.002"/>
+  <testcase name="baseKeepsShortPrefixesBeforeColon" classname="top.anilibris.app.PartsTest" time="0.003"/>
+  <testcase name="baseStripsSuffixesAndColonTails" classname="top.anilibris.app.PartsTest" time="0.001"/>
   <testcase name="partsFindAllSeasonsFromAnyPart" classname="top.anilibris.app.PartsTest" time="0.001"/>
-  <testcase name="partsReturnEmptyForShortNames" classname="top.anilibris.app.PartsTest" time="0.0"/>
-  <testcase name="partsIncludeColonSpinoffs" classname="top.anilibris.app.PartsTest" time="0.0"/>
+  <testcase name="partsReturnEmptyForShortNames" classname="top.anilibris.app.PartsTest" time="0.004"/>
+  <testcase name="partsIncludeColonSpinoffs" classname="top.anilibris.app.PartsTest" time="0.001"/>
   <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[]]></system-err>
 </testsuite>

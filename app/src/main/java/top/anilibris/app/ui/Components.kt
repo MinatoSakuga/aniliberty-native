@@ -159,14 +159,13 @@ fun AppGhostButton(text: String, modifier: Modifier = Modifier, enabled: Boolean
 
 /** Шапка «логотип + AniLibris + поиск + аватар» — главная строка каталога. */
 @Composable
-fun AppHeader(account: top.anilibris.app.data.Profile?, localAvatarPath: String?, onSearch: () -> Unit, onAccount: () -> Unit) {
+fun AppHeader(account: top.anilibris.app.data.Profile?, localAvatarPath: String?, onAccount: () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Brand(Modifier.padding(top = 2.dp).size(35.dp))
         Column(Modifier.weight(1f).padding(start = 10.dp)) {
             Text("AniLibris", color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 18.sp, lineHeight = 19.sp, modifier = Modifier.padding(top = 3.dp))
             Text("Спасибо что выбираете нас", color = TextDim, fontSize = 8.5.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.8.sp, lineHeight = 10.sp, maxLines = 1)
         }
-        IconButton(onSearch) { Icon(Icons.Rounded.Search, "Поиск", Modifier.size(22.dp)) }
         Surface(onClick = onAccount, shape = CircleShape, color = MaterialTheme.colorScheme.primary.copy(alpha = .16f), border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = .22f)), modifier = Modifier.size(34.dp)) {
             Box(contentAlignment = Alignment.Center) {
                 val avatar = localAvatarPath?.let { Uri.fromFile(File(it)).toString() } ?: top.anilibris.app.data.imageUrl(account?.avatar)

@@ -9,7 +9,12 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -21,6 +26,8 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -32,6 +39,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.RectangleShape
@@ -138,7 +147,7 @@ private fun AppRoot(vm: MainViewModel, incoming: MutableStateFlow<Int?>) {
             enter = fadeIn(tween(280)) + slideInVertically(tween(340, easing = IosEasing)) { it / 2 },
             exit = fadeOut(tween(200)) + slideOutVertically(tween(260, easing = IosEasing)) { it / 2 },
             modifier = Modifier.align(Alignment.BottomCenter)
-        ) { NativeBottomBar(screen, hazeState) { vm.navigate(it) } }
+        ) { NativeBottomBar(screen) { vm.navigate(it) } }
 
         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = if (showBottomBar) 120.dp else 24.dp)) { data -> Snackbar(snackbarData = data, containerColor = SurfaceHigh, contentColor = TextPrimary, actionColor = MaterialTheme.colorScheme.primary) }
 
@@ -193,38 +202,72 @@ private fun SplashScreen() {
 }
 
 @Composable
-private fun NativeBottomBar(screen: Screen, hazeState: HazeState, modifier: Modifier = Modifier, navigate: (Screen) -> Unit) {
+private fun NativeBottomBar(screen: Screen, modifier: Modifier = Modifier, navigate: (Screen) -> Unit) {
     val items = listOf(
         Triple(Screen.CATALOG, "Каталог", Icons.Rounded.VideoLibrary),
         Triple(Screen.SCHEDULE, "Расписание", Icons.Rounded.CalendarMonth),
         Triple(Screen.LIBRARY, "Избранное", Icons.Rounded.Bookmark),
         Triple(Screen.SETTINGS, "Настройки", Icons.Rounded.Settings)
     )
-    // Панель на всю ширину экрана, плоская и прозрачная: размытие сохранено, светящейся кромки-выпуклости нет.
-    Column(
+    // Плавающая панель как отдельные карточки: pill вкладок + круглая кнопка поиска, мягкая тень.
+    Row(
         modifier.fillMaxWidth()
-            .hazeChild(state = hazeState, shape = RectangleShape, style = HazeStyle(tint = LocalAppPalette.current.navTint, blurRadius = 30.dp, noiseFactor = .06f))
+            .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom))
+            .padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Row(Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            items.forEach { (target, label, icon) ->
+        Row(
+            Modifier.weight(1f).height(56.dp)
+                .shadow(18.dp, RoundedCornerShape(28.dp), clip = false, ambientColor = Color.Black.copy(alpha = .20f), spotColor = Color.Black.copy(alpha = .28f))
+                .clip(RoundedCornerShape(28.dp))
+                .background(LocalAppPalette.current.surface)
+                .padding(horizontal = 2.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            items.forEachIndexed { index, (target, label, icon) ->
+                if (index > 0) Spacer(Modifier.weight(1f, fill = true).fillMaxHeight())
                 val selected = screen == target || (target == Screen.CATALOG && screen == Screen.SEARCH) || (target == Screen.SETTINGS && screen == Screen.HISTORY)
-                val pill by androidx.compose.animation.core.animateFloatAsState(if (selected) 1f else 0f, tween(260, easing = IosEasing), label = "pill")
-                val iconScale by androidx.compose.animation.core.animateFloatAsState(if (selected) 1.08f else 1f, tween(280, easing = IosEasing), label = "tabIcon")
-                Column(
-                    Modifier.weight(1f).fillMaxHeight().clickable { navigate(target) },
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
-                ) {
-                    Box(
-                        Modifier.width(46.dp).height(28.dp).clip(RoundedCornerShape(14.dp))
-                            .background(MaterialTheme.colorScheme.primary.copy(alpha = .22f * pill)),
-                        contentAlignment = Alignment.Center
-                    ) { Icon(icon, label, Modifier.size(20.dp).graphicsLayer { scaleX = iconScale; scaleY = iconScale }, tint = if (selected) MaterialTheme.colorScheme.primary else TextSecondary) }
-                    Text(label, fontSize = 9.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium, color = if (selected) MaterialTheme.colorScheme.primary else TextSecondary, maxLines = 1, modifier = Modifier.padding(top = 3.dp))
-                }
+                NavPillItem(selected, label, icon) { navigate(target) }
             }
         }
-        // Место под системную навигацию — фон панели продолжается до самого низа экрана.
-        Spacer(Modifier.fillMaxWidth().windowInsetsBottomHeight(WindowInsets.navigationBars))
+        Spacer(Modifier.width(10.dp))
+        Box(
+            Modifier.size(56.dp)
+                .shadow(18.dp, CircleShape, clip = false, ambientColor = Color.Black.copy(alpha = .20f), spotColor = Color.Black.copy(alpha = .28f))
+                .clip(CircleShape)
+                .background(LocalAppPalette.current.surface)
+                .clickable { navigate(Screen.SEARCH) },
+            contentAlignment = Alignment.Center
+        ) { Icon(Icons.Rounded.Search, "Поиск", Modifier.size(23.dp), tint = TextPrimary) }
+    }
+}
+
+/** Вкладка панели: неактивна — только иконка; активна — pill, из которого плавно выезжает текст. */
+@Composable
+private fun NavPillItem(selected: Boolean, label: String, icon: ImageVector, onClick: () -> Unit) {
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val press by animateFloatAsState(if (pressed) 0.94f else 1f, spring(dampingRatio = 0.55f, stiffness = 900f), label = "press")
+    val pillBg by animateColorAsState(if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.13f) else Color.Transparent, tween(420, easing = IosEasing), label = "pillBg")
+    val fg by animateColorAsState(if (selected) MaterialTheme.colorScheme.primary else TextSecondary, tween(380, easing = IosEasing), label = "pillFg")
+    val iconScale by animateFloatAsState(if (selected) 1.1f else 1f, spring(dampingRatio = 0.5f, stiffness = 620f), label = "iconScale")
+    Surface(
+        onClick = onClick,
+        interactionSource = interaction,
+        shape = RoundedCornerShape(21.dp),
+        color = pillBg,
+        contentColor = fg,
+        modifier = Modifier.height(44.dp).graphicsLayer { scaleX = press; scaleY = press }
+    ) {
+        Row(Modifier.padding(horizontal = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(icon, label, Modifier.size(20.dp).graphicsLayer { scaleX = iconScale; scaleY = iconScale }, tint = fg)
+            AnimatedVisibility(
+                visible = selected,
+                enter = expandHorizontally(tween(430, easing = IosEasing), expandFrom = Alignment.Start) + fadeIn(tween(330, easing = IosEasing)) + slideInHorizontally(tween(430, easing = IosEasing)) { -it / 3 },
+                exit = shrinkHorizontally(tween(330, easing = IosEasing), shrinkTowards = Alignment.Start) + fadeOut(tween(210)) + slideOutHorizontally(tween(300, easing = IosEasing)) { -it / 3 }
+            ) {
+                Text(label, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false, modifier = Modifier.padding(start = 5.dp, end = 1.dp))
+            }
+        }
     }
 }
