@@ -49,7 +49,7 @@ import top.anilibris.app.data.*
             }
         }
         // Продолжить просмотр: карточка-панелька под управлением каталога.
-        val continueEntry = library.history.values.filter { it.opened && !it.watched }.maxByOrNull { it.updatedAt }
+        val continueEntry = library.history.values.filter { (it.opened || it.time > 0) && !it.watched }.maxByOrNull { it.updatedAt }
         val continueRelease = continueEntry?.let { releases[it.releaseId] }
         var continueDismissed by rememberSaveable { mutableStateOf(false) }
         if (!continueDismissed && continueEntry != null && continueRelease != null) {

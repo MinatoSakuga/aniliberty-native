@@ -3,6 +3,7 @@ package top.anilibris.app.ui
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.*
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -18,6 +19,10 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.boundsInWindow
+import kotlinx.coroutines.launch
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -117,8 +122,20 @@ private fun LibraryTabs(
     val haptic = LocalHapticFeedback.current
     val favoriteSelected = selected == "favorite"
 
+    val scope = rememberCoroutineScope()
+    val scrollState = rememberScrollState()
+    var viewportRight by remember { mutableFloatStateOf(Float.MAX_VALUE) }
+    val chipRight = remember { mutableMapOf<String, Float>() }
+    val slotPx = with(LocalDensity.current) { 119.dp.toPx() }
+    // Тап по последней видимой закладке — полоса плавно сдвигается, чтобы показать ещё одну.
+    fun revealChip(key: String) {
+        val right = chipRight[key] ?: return
+        val overflow = right - (viewportRight - 12f)
+        if (overflow > 0) scope.launch { scrollState.animateScrollBy(overflow + slotPx) }
+    }
     Panel(Modifier.fillMaxWidth()) {
-    Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp).horizontalScroll(rememberScrollState(), enabled = dragging == null), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+    Box(Modifier.fillMaxWidth().onGloballyPositioned { viewportRight = it.boundsInWindow().right }) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 7.dp).horizontalScroll(scrollState, enabled = dragging == null), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
         // «Избранное» закреплено первым и не участвует в перетаскивании.
         val chipShape = RoundedCornerShape(18.dp)
         Surface(
@@ -126,7 +143,7 @@ private fun LibraryTabs(
             color = if (favoriteSelected) MaterialTheme.colorScheme.primary.copy(alpha = .13f) else Color.Transparent,
             contentColor = if (favoriteSelected) MaterialTheme.colorScheme.primary else TextPrimary,
             border = BorderStroke(1.dp, if (favoriteSelected) MaterialTheme.colorScheme.primary.copy(alpha = .5f) else Color.Transparent),
-            modifier = Modifier.height(40.dp).pressTap { if (dragging == null) onSelect("favorite") }.semantics {
+            modifier = Modifier.height(40.dp).pressTap { if (dragging == null) { onSelect("favorite"); revealChip("favorite") } }.onGloballyPositioned { chipRight["favorite"] = it.boundsInWindow().right }.semantics {
                 contentDescription = if (favoriteSelected) "Избранное, $favoriteCount, нажмите ещё раз чтобы поменять порядок" else "Избранное, $favoriteCount"
             }
         ) {
@@ -146,7 +163,7 @@ private fun LibraryTabs(
                 color = if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = .13f) else Color.Transparent,
                 contentColor = if (isSelected) MaterialTheme.colorScheme.primary else TextPrimary,
                 border = BorderStroke(1.dp, if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = .5f) else Color.Transparent),
-                modifier = Modifier.width(112.dp).height(40.dp).pressTap { if (dragging == null) onSelect(key) }.zIndex(if (dragging == key) 2f else 0f).graphicsLayer { scaleX = scale; scaleY = scale }.pointerInput(key) {
+                modifier = Modifier.width(112.dp).height(40.dp).pressTap { if (dragging == null) { onSelect(key); revealChip(key) } }.onGloballyPositioned { chipRight[key] = it.boundsInWindow().right }.zIndex(if (dragging == key) 2f else 0f).graphicsLayer { scaleX = scale; scaleY = scale }.pointerInput(key) {
                     detectDragGesturesAfterLongPress(
                         onDragStart = { dragging = key; dragX = 0f; haptic.performHapticFeedback(HapticFeedbackType.LongPress) },
                         onDragEnd = { dragging = null; dragX = 0f },
@@ -168,6 +185,7 @@ private fun LibraryTabs(
                 }
             }
         }
+    }
     }
 }
 }

@@ -222,7 +222,7 @@ private fun NativeBottomBar(screen: Screen, hazeState: HazeState, modifier: Modi
             .padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Spacer(Modifier.weight(gap).fillMaxHeight())
+        Spacer(Modifier.weight(gap))
         Row(
             Modifier.weight(1f).height(56.dp)
                 .shadow(20.dp, pillShape, clip = false, ambientColor = Color.Black.copy(alpha = .22f), spotColor = Color.Black.copy(alpha = .30f))
@@ -241,7 +241,7 @@ private fun NativeBottomBar(screen: Screen, hazeState: HazeState, modifier: Modi
                 }
             }
         }
-        Spacer(Modifier.weight(gap).fillMaxHeight())
+        Spacer(Modifier.weight(gap))
         AnimatedVisibility(
             visible = !searching,
             enter = fadeIn(tween(300, delayMillis = 330)) + scaleIn(initialScale = .7f, animationSpec = tween(330, delayMillis = 330, easing = IosEasing)),

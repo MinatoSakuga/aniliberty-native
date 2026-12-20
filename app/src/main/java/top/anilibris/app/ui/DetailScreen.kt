@@ -128,19 +128,25 @@ import top.anilibris.app.data.*
                 }
             }
         }
-        item { Box(Modifier.padding(horizontal = 22.dp)) { SectionHeading("Серии", "Все ${episodes.size}") { vm.openEpisodes(id) } } }
-        if (episodes.isEmpty()) item { Text("Список серий загружается…", color = TextSecondary, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 22.dp, vertical = 12.dp)) }
-        items(episodes.take(6), key = { it.id.ifBlank { it.ordinal.toString() } }) { episode ->
-            Box(Modifier.padding(horizontal = 14.dp)) {
-                EpisodeRow(id, episode, vm.repo.isWatched(id, episode.ordinal), vm.repo.entry(id, episode.ordinal), seen = vm.repo.isSeen(id, episode.ordinal), posterUrl = imageUrl(release.poster)) { vm.openPlayer(id, episode.ordinal) }
+        item {
+            Panel(Modifier.padding(horizontal = 16.dp).padding(bottom = 8.dp)) {
+                Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
+                    SectionHeading("Серии", "Все ${episodes.size}") { vm.openEpisodes(id) }
+                    if (episodes.isEmpty()) Text("Список серий загружается…", color = TextSecondary, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
+                    episodes.take(6).forEach { episode ->
+                        EpisodeRow(id, episode, vm.repo.isWatched(id, episode.ordinal), vm.repo.entry(id, episode.ordinal), seen = vm.repo.isSeen(id, episode.ordinal), posterUrl = imageUrl(release.poster)) { vm.openPlayer(id, episode.ordinal) }
+                    }
+                }
             }
         }
         item {
-            Column(Modifier.padding(horizontal = 22.dp, vertical = 20.dp)) {
-                InfoLine("Статус", if (release.ongoing) "Онгоинг" else "Завершён")
-                InfoLine("Вышло серий", episodes.size.toString())
-                InfoLine("Возрастной рейтинг", release.ageRating.label)
-                release.shikimori?.rating?.let { InfoLine("Рейтинг Shikimori", "%.2f".format(it)) }
+            Panel(Modifier.padding(horizontal = 16.dp).padding(bottom = 8.dp)) {
+                Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
+                    InfoLine("Статус", if (release.ongoing) "Онгоинг" else "Завершён")
+                    InfoLine("Вышло серий", episodes.size.toString())
+                    InfoLine("Возрастной рейтинг", release.ageRating.label)
+                    release.shikimori?.rating?.let { InfoLine("Рейтинг Shikimori", "%.2f".format(it)) }
+                }
             }
         }
     }

@@ -109,7 +109,7 @@ import top.anilibris.app.data.*
         val url = request.episode.url(quality)
         if (url == null) { error = "Это качество недоступно"; buffering = false; return@LaunchedEffect }
         val resume = if (player.currentPosition > 1000) player.currentPosition else request.resumeMs
-        val source = HlsMediaSource.Factory(DefaultHttpDataSource.Factory().setUserAgent("AniLibrisNative/2.4.0 (Android)").setConnectTimeoutMs(20_000).setReadTimeoutMs(30_000).setAllowCrossProtocolRedirects(true)).createMediaSource(MediaItem.fromUri(url))
+        val source = HlsMediaSource.Factory(DefaultHttpDataSource.Factory().setUserAgent("AniLibrisNative/2.4.1 (Android)").setConnectTimeoutMs(20_000).setReadTimeoutMs(30_000).setAllowCrossProtocolRedirects(true)).createMediaSource(MediaItem.fromUri(url))
         player.setMediaSource(source); player.prepare(); if (resume > 0) player.seekTo(resume); player.playWhenReady = true; player.setPlaybackSpeed(speed)
     }
     LaunchedEffect(player) { while (true) { delay(250); if (!seeking) position = player.currentPosition.coerceAtLeast(0); if (player.duration > 0) duration = player.duration; if (Rules.shouldSkipOpening(position, request.episode.opening, settings.skipOpening)) { player.seekTo(((request.episode.opening?.stop ?: 0.0) * 1000).toLong()); vm.repo.message("Опенинг пропущен") } } }
