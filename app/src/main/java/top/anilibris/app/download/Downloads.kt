@@ -22,6 +22,9 @@ import androidx.media3.exoplayer.offline.DownloadManager
 import androidx.media3.exoplayer.offline.DownloadRequest
 import androidx.media3.exoplayer.offline.DownloadService
 import androidx.media3.exoplayer.scheduler.Requirements
+import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -31,7 +34,9 @@ import java.io.File
 import java.util.concurrent.Executors
 import kotlin.math.roundToInt
 
-data class DownloadInfo(val state: Int, val percent: Float)
+data class DownloadInfo(val state: Int, val percent: Float, val error: String? = null) {
+    val done: Boolean get() = state == Download.STATE_COMPLETED
+}
 
 /** Загрузки серий: одна очередь, серии качаются по одной, один общий прогресс в уведомлении. */
 object Downloads {
@@ -45,6 +50,7 @@ object Downloads {
     private lateinit var upstream: DataSource.Factory
     private lateinit var downloadManager: DownloadManager
     private val batchIds = linkedSetOf<String>()
+    private val errors = mutableMapOf<String, String>()
     private val _state = MutableStateFlow<Map<String, DownloadInfo>>(emptyMap())
     val state: StateFlow<Map<String, DownloadInfo>> = _state.asStateFlow()
 
@@ -63,12 +69,19 @@ object Downloads {
         downloadManager.addListener(object : DownloadManager.Listener {
             override fun onInitialized(downloadManager: DownloadManager) = publish()
             override fun onDownloadChanged(downloadManager: DownloadManager, download: Download, finalException: Exception?) {
+                if (finalException != null) errors[download.request.id] = finalException.message ?: finalException.javaClass.simpleName
                 publish()
                 finishBatchIfDone()
             }
             override fun onDownloadRemoved(downloadManager: DownloadManager, download: Download) = publish()
         })
         publish()
+        MainScope().launch {
+            while (true) {
+                if (isBatchActive()) publish()
+                delay(500)
+            }
+        }
     }
 
     fun manager(): DownloadManager = downloadManager
@@ -84,6 +97,10 @@ object Downloads {
         val id = key(releaseId, ordinal)
         val existing = downloadManager.currentDownloads.firstOrNull { it.request.id == id }?.state
         if (existing == Download.STATE_COMPLETED || existing == Download.STATE_QUEUED || existing == Download.STATE_DOWNLOADING) return
+        if (existing == Download.STATE_FAILED) {
+            errors.remove(id)
+            DownloadService.sendRemoveDownload(appContext, AniDownloadService::class.java, id, false)
+        }
         if (!isBatchActive()) batchIds.clear()
         batchIds.add(id)
         val request = DownloadRequest.Builder(id, Uri.parse(url)).setMimeType(MimeTypes.APPLICATION_M3U8).build()
@@ -95,7 +112,9 @@ object Downloads {
     }
 
     private fun publish() {
-        _state.value = downloadManager.currentDownloads.associate { it.request.id to DownloadInfo(it.state, it.percentDownloaded.coerceAtLeast(0f)) }
+        _state.value = downloadManager.currentDownloads.associate {
+            it.request.id to DownloadInfo(it.state, it.percentDownloaded.coerceAtLeast(0f), if (it.state == Download.STATE_FAILED) errors[it.request.id] else null)
+        }
     }
 
     private fun isBatchActive(): Boolean = downloadManager.currentDownloads.any {
@@ -109,10 +128,12 @@ object Downloads {
         val failed = batchIds.count { id -> all.any { it.request.id == id && it.state == Download.STATE_FAILED } }
         val total = batchIds.size
         batchIds.clear()
-        val text = if (failed == 0) "Скачано серий: $done из $total" else "Скачано $done из $total · не удалось: $failed"
+        val reason = errors.values.firstOrNull()
+        val title = if (failed == 0) "Загрузка завершена" else "Загрузка с ошибкой"
+        val text = if (failed == 0) "Скачано серий: $done из $total" else "Не удалось скачать: $failed из $total" + (reason?.let { " · $it" } ?: "")
         val notification = NotificationCompat.Builder(appContext, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle("Загрузка завершена")
+            .setContentTitle(title)
             .setContentText(text)
             .setContentIntent(openAppIntent())
             .setAutoCancel(true)

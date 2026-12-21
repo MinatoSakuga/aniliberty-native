@@ -84,7 +84,7 @@ fun contrastRatio(a: Color, b: Color): Double {
 private fun readableAccent(base: Color, bg: Color, dark: Boolean): Color {
     var c = base
     var step = 0
-    while (contrastRatio(c, bg) < 4.5 && step < 24) {
+    while (contrastRatio(c, bg) < 3.0 && step < 24) {
         c = if (dark) c.copy(red = (c.red + (1f - c.red) * .08f), green = (c.green + (1f - c.green) * .08f), blue = (c.blue + (1f - c.blue) * .08f))
         else c.copy(red = c.red * .92f, green = c.green * .92f, blue = c.blue * .92f)
         step++

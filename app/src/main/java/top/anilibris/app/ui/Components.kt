@@ -90,7 +90,7 @@ fun EpisodeArt(releaseId: Int, episode: Episode?, modifier: Modifier = Modifier,
 
 @Composable
 fun Brand(modifier: Modifier = Modifier.size(29.dp)) {
-    Icon(painterResource(R.drawable.ic_brand), null, modifier, tint = AccentText)
+    Icon(painterResource(R.drawable.ic_brand), null, modifier, tint = MaterialTheme.colorScheme.primary)
 }
 
 @Composable
@@ -323,7 +323,7 @@ fun ContinueCard(entry: WatchEntry, release: Release, onClick: () -> Unit) {
 }
 
 @Composable
-fun EpisodeRow(releaseId: Int, episode: Episode, watched: Boolean, progress: WatchEntry?, seen: Boolean = watched, posterUrl: String? = null, onClick: () -> Unit) {
+fun EpisodeRow(releaseId: Int, episode: Episode, watched: Boolean, progress: WatchEntry?, seen: Boolean = watched, posterUrl: String? = null, downloaded: Boolean = false, onClick: () -> Unit) {
     val fraction = if (watched) 1f else (progress?.progress ?: 0f)
     Panel(Modifier.fillMaxWidth().padding(vertical = 5.dp, horizontal = 2.dp).pressTap(onClick = onClick)) {
         Column(Modifier.fillMaxWidth().padding(10.dp)) {
@@ -332,6 +332,7 @@ fun EpisodeRow(releaseId: Int, episode: Episode, watched: Boolean, progress: Wat
                     EpisodeArt(releaseId, episode, Modifier.fillMaxSize(), posterUrl = posterUrl)
                     Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = .28f)), contentAlignment = Alignment.Center) { Text(episode.number, fontWeight = FontWeight.Bold, fontSize = 18.sp, color = Color.White) }
                     if (seen) Icon(Icons.Rounded.CheckCircle, null, Modifier.align(Alignment.BottomEnd).padding(3.dp).size(15.dp), MaterialTheme.colorScheme.primary)
+                    if (downloaded) Icon(Icons.Rounded.CheckCircle, null, Modifier.align(Alignment.TopEnd).padding(3.dp).size(15.dp), MaterialTheme.colorScheme.primary)
                 }
                 Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                     Text(episode.name?.takeIf { it.isNotBlank() } ?: "Серия ${episode.number}", color = TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 13.sp, fontWeight = FontWeight.Bold)

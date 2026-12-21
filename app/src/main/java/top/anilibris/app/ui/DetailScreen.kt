@@ -131,6 +131,7 @@ import top.anilibris.app.data.*
         }
         item {
             var showDownloads by remember { mutableStateOf(false) }
+            val downloads by top.anilibris.app.download.Downloads.state.collectAsStateWithLifecycle()
             Panel(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 8.dp)) {
                 Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
                     Row(Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -146,7 +147,7 @@ import top.anilibris.app.data.*
                     if (showDownloads) DownloadSheet(vm, id) { showDownloads = false }
                     if (episodes.isEmpty()) Text("Список серий загружается…", color = TextSecondary, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
                     episodes.take(6).forEach { episode ->
-                        EpisodeRow(id, episode, vm.repo.isWatched(id, episode.ordinal), vm.repo.entry(id, episode.ordinal), seen = vm.repo.isSeen(id, episode.ordinal), posterUrl = imageUrl(release.poster)) { vm.openPlayer(id, episode.ordinal) }
+                        EpisodeRow(id, episode, vm.repo.isWatched(id, episode.ordinal), vm.repo.entry(id, episode.ordinal), seen = vm.repo.isSeen(id, episode.ordinal), downloaded = downloads[top.anilibris.app.download.Downloads.key(id, episode.ordinal)]?.done == true, posterUrl = imageUrl(release.poster)) { vm.openPlayer(id, episode.ordinal) }
                     }
                 }
             }

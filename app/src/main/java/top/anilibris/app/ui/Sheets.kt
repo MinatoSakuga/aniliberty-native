@@ -41,6 +41,7 @@ import top.anilibris.app.data.*
     var query by remember(id) { mutableStateOf("") }; var descending by remember(id) { mutableStateOf(false) }
     val filtered = episodes.filter { query.isBlank() || it.number.contains(query) || it.name?.contains(query, true) == true }.let { if (descending) it.reversed() else it }
     val watchedCount = episodes.count { Rules.watched(library.history["$id:${it.ordinal}"]) }
+    val downloads by top.anilibris.app.download.Downloads.state.collectAsStateWithLifecycle()
     ModalBottomSheet(onDismissRequest = vm::dismissEpisodes, containerColor = SurfaceDark, contentColor = TextPrimary, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.fillMaxWidth().fillMaxHeight(.88f).padding(horizontal = 16.dp)) {
             Panel(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
@@ -66,7 +67,7 @@ import top.anilibris.app.data.*
             LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 24.dp)) {
                 items(filtered, key = { it.id.ifBlank { it.ordinal.toString() } }) { episode ->
                     val entry = library.history["$id:${episode.ordinal}"]
-                    EpisodeRow(id, episode, Rules.watched(entry), entry, seen = Rules.seen(entry), posterUrl = imageUrl(release?.poster)) { vm.openPlayer(id, episode.ordinal) }
+                    EpisodeRow(id, episode, Rules.watched(entry), entry, seen = Rules.seen(entry), posterUrl = imageUrl(release?.poster), downloaded = downloads[top.anilibris.app.download.Downloads.key(id, episode.ordinal)]?.done == true) { vm.openPlayer(id, episode.ordinal) }
                 }
             }
         }

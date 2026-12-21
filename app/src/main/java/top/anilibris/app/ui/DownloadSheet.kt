@@ -25,6 +25,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -64,8 +65,8 @@ import top.anilibris.app.download.Downloads
 
     fun stateOf(ordinal: Double): Int? = downloads[Downloads.key(id, ordinal)]?.state
     fun isBusy(state: Int?) = state == Download.STATE_QUEUED || state == Download.STATE_DOWNLOADING || state == Download.STATE_STOPPED
-    val doneCount = episodes.count { stateOf(it.ordinal) == Download.STATE_COMPLETED }
-    val selectable = episodes.filter { val s = stateOf(it.ordinal); s != Download.STATE_COMPLETED && !isBusy(s) }.map { it.ordinal }
+    val doneCount = episodes.count { downloads[Downloads.key(id, it.ordinal)]?.done == true }
+    val selectable = episodes.filter { downloads[Downloads.key(id, it.ordinal)]?.done != true && !isBusy(stateOf(it.ordinal)) }.map { it.ordinal }
     val chosen = selected.filter { it in selectable }
     val allChosen = selectable.isNotEmpty() && chosen.size == selectable.size
 
@@ -139,14 +140,15 @@ private fun SheetCapsule(label: String, selected: Boolean, modifier: Modifier = 
 
 @Composable
 private fun DownloadRow(episode: Episode, info: DownloadInfo?, checked: Boolean, onToggle: () -> Unit, onRemove: () -> Unit) {
-    val done = info?.state == Download.STATE_COMPLETED
+    val done = info?.done == true
+    val failed = info?.state == Download.STATE_FAILED
     val busy = info?.state == Download.STATE_QUEUED || info?.state == Download.STATE_DOWNLOADING || info?.state == Download.STATE_STOPPED
-    val marked = checked || done
-    val fill by animateColorAsState(if (marked) MaterialTheme.colorScheme.primary else Color.Transparent, mtween(280, easing = IosEasing), label = "rowFill")
-    val ring by animateColorAsState(if (marked) MaterialTheme.colorScheme.primary else TextDim.copy(alpha = .5f), mtween(280, easing = IosEasing), label = "rowRing")
+    val fill by animateColorAsState(if (checked) MaterialTheme.colorScheme.primary else Color.Transparent, mtween(280, easing = IosEasing), label = "rowFill")
+    val ring by animateColorAsState(if (checked) MaterialTheme.colorScheme.primary else TextDim.copy(alpha = .5f), mtween(280, easing = IosEasing), label = "rowRing")
     val progress by animateFloatAsState(((info?.percent ?: 0f) / 100f).coerceIn(0f, 1f), mtween(400, easing = IosEasing), label = "rowProgress")
     val status = when {
         done -> "Скачано"
+        failed -> "Не удалось скачать · ${info?.error ?: "нажмите, чтобы повторить"}"
         info?.state == Download.STATE_DOWNLOADING -> "Скачивается ${(info.percent).toInt()}%"
         busy -> "В очереди"
         else -> null
@@ -163,14 +165,18 @@ private fun DownloadRow(episode: Episode, info: DownloadInfo?, checked: Boolean,
                 ) {
                     Column {
                         if (busy) LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp).height(4.dp).clip(CircleShape), color = MaterialTheme.colorScheme.primary, trackColor = SurfaceHigh)
-                        Text(status ?: "", color = TextDim, fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp))
+                        Text(status ?: "", color = if (failed) MaterialTheme.colorScheme.error else TextDim, fontSize = 11.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
                     }
                 }
             }
             Spacer(Modifier.width(12.dp))
             when {
-                done -> Box(Modifier.size(34.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary.copy(alpha = .14f)).pressTap(onClick = onRemove), contentAlignment = Alignment.Center) {
-                    Icon(Icons.Rounded.DeleteOutline, "Удалить", Modifier.size(18.dp), tint = AccentText)
+                done -> Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(32.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary.copy(alpha = .14f)).pressTap(onClick = onRemove), contentAlignment = Alignment.Center) {
+                        Icon(Icons.Rounded.DeleteOutline, "Удалить", Modifier.size(17.dp), tint = AccentText)
+                    }
+                    Spacer(Modifier.width(10.dp))
+                    Icon(Icons.Rounded.CheckCircle, "Скачано", Modifier.size(26.dp), tint = MaterialTheme.colorScheme.primary)
                 }
                 busy -> CircularProgressIndicator(Modifier.size(22.dp), color = AccentText, strokeWidth = 2.dp)
                 else -> CheckBox(checked = checked, fill = fill, ring = ring)
