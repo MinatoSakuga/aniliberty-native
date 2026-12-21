@@ -115,10 +115,10 @@ private fun ScheduleTile(release: Release, entry: ScheduleItem, reminded: Boolea
 @Composable
 private fun ScheduleRow(release: Release, entry: ScheduleItem, reminded: Boolean, hasUpdate: Boolean, detail: Release?, vm: MainViewModel) {
     Row(Modifier.fillMaxWidth().height(146.dp).clickable { vm.openDetail(release.id) }, verticalAlignment = Alignment.Top) {
-        Box(Modifier.size(104.dp, 146.dp).clip(RoundedCornerShape(12.dp))) {
+        Box(Modifier.size(104.dp, 146.dp).clip(RoundedCornerShape(8.dp))) {
             PosterArt(release, Modifier.fillMaxSize())
         }
-        Column(Modifier.weight(1f).padding(start = 13.dp)) {
+        Column(Modifier.weight(1f).padding(start = 13.dp, top = 12.dp)) {
             Text(release.name.main, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 16.sp, modifier = Modifier.height(33.dp))
             Text("${release.year ?: "—"} · ${release.type?.value ?: "TV"} · ${release.ageRating.label}", color = TextSecondary, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 3.dp))
             if (release.genres.isNotEmpty()) Text(release.genres.take(2).joinToString(" · ") { it.name }, color = TextDim, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 3.dp))

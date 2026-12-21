@@ -268,14 +268,14 @@ fun ReleaseCard(release: Release, grid: Boolean, episodes: Int, favorite: Boolea
     } else {
         Row(modifier.fillMaxWidth().clickable(onClick = onOpen), verticalAlignment = Alignment.Top) {
             CardPoster(release, episodes, false)
-            CardInfo(release, episodes, favorite, onEpisodes, onFavorite, true, Modifier.weight(1f).padding(start = 13.dp))
+            CardInfo(release, episodes, favorite, onEpisodes, onFavorite, true, Modifier.weight(1f).padding(start = 13.dp, top = 12.dp))
         }
     }
 }
 
 @Composable
 private fun CardPoster(release: Release, episodes: Int, grid: Boolean) {
-    Box(Modifier.then(if (grid) Modifier.fillMaxWidth().aspectRatio(.72f) else Modifier.size(104.dp, 146.dp)).clip(RoundedCornerShape(if (grid) 14.dp else 12.dp))) {
+    Box(Modifier.then(if (grid) Modifier.fillMaxWidth().aspectRatio(.72f) else Modifier.size(104.dp, 146.dp)).clip(RoundedCornerShape(if (grid) 14.dp else 8.dp))) {
         PosterArt(release, Modifier.fillMaxSize())
     }
 }
