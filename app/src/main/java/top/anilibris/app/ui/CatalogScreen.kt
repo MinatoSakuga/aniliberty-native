@@ -56,14 +56,8 @@ import top.anilibris.app.data.*
     LaunchedEffect(gridState, state.ids.size) { snapshotFlow { gridState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0 }.collect { last -> if (last >= state.ids.size - 6 && !state.loading && state.page < state.pages) vm.repo.loadCatalog(false) } }
     Column(Modifier.fillMaxSize()) {
         // Главная теперь — каталог: логотип и название AniLibris вместо заголовка, аватар аккаунта справа.
-        AppHeader(auth.profile, localProfile.avatarPath, vm::toggleAccount)
-        // Меню профиля выдвигается вниз из-под шапки; остальное содержимое плавно сдвигается.
         val accountOpen by vm.accountVisible.collectAsStateWithLifecycle()
-        AnimatedVisibility(
-            visible = accountOpen,
-            enter = expandVertically(mtween(440, easing = IosEasing), expandFrom = Alignment.Top) + slideInVertically(mtween(440, easing = IosEasing)) { -it },
-            exit = shrinkVertically(mtween(320, easing = IosEasing), shrinkTowards = Alignment.Top) + slideOutVertically(mtween(320, easing = IosEasing)) { -it } + fadeOut(mtween(220))
-        ) { ProfileMenu(vm) }
+        AppHeader(auth.profile, localProfile.avatarPath, accountOpen, vm::toggleAccount) { ProfileMenu(vm) }
         Panel(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 8.dp)) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 13.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(if (state.offline) "${state.total} в сохранённом каталоге" else "${state.total} историй", color = TextSecondary, fontSize = 10.sp, maxLines = 1, modifier = Modifier.weight(1f))

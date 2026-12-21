@@ -33,6 +33,11 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.draw.shadow
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.border
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -196,24 +201,34 @@ fun AppGhostButton(text: String, modifier: Modifier = Modifier, enabled: Boolean
     }
 }
 
-/** Шапка «логотип + AniLibris + аватар» — одна панелька, главная строка каталога. */
+/** Шапка «логотип + AniLibris + аватар»: одна панелька, которая по тапу на аватар разворачивается вниз, как спойлер. */
 @Composable
-fun AppHeader(account: top.anilibris.app.data.Profile?, localAvatarPath: String?, onAccount: () -> Unit) {
-    Panel(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), shape = RoundedCornerShape(50)) {
-    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Brand(Modifier.padding(top = 2.dp).size(35.dp))
-        Column(Modifier.weight(1f).padding(start = 10.dp)) {
-            Text("AniLibris", color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 18.sp, lineHeight = 19.sp, modifier = Modifier.padding(top = 3.dp))
-            Text("Спасибо что выбираете нас", color = TextDim, fontSize = 8.5.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.8.sp, lineHeight = 10.sp, maxLines = 1)
-        }
-        Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primary.copy(alpha = .16f), border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = .22f)), modifier = Modifier.size(34.dp).pressTap(onClick = onAccount)) {
-            Box(contentAlignment = Alignment.Center) {
-                val avatar = localAvatarPath?.let { Uri.fromFile(File(it)).toString() } ?: top.anilibris.app.data.imageUrl(account?.avatar)
-                if (avatar != null) Artwork(avatar, 0, Modifier.fillMaxSize())
-                else Icon(Icons.Rounded.Person, "Профиль", Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
+fun AppHeader(account: top.anilibris.app.data.Profile?, localAvatarPath: String?, expanded: Boolean, onAccount: () -> Unit, menu: @Composable () -> Unit) {
+    // Капсула в свёрнутом виде, при раскрытии углы чуть собираются — панелька выглядит «раскрытой».
+    val radius by animateDpAsState(if (expanded) 24.dp else 30.dp, mtween(420, easing = IosEasing), label = "headerRadius")
+    Panel(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), shape = RoundedCornerShape(radius)) {
+        Column(Modifier.fillMaxWidth()) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Brand(Modifier.padding(top = 2.dp).size(35.dp))
+                Column(Modifier.weight(1f).padding(start = 10.dp)) {
+                    Text("AniLibris", color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 18.sp, lineHeight = 19.sp, modifier = Modifier.padding(top = 3.dp))
+                    Text("Спасибо что выбираете нас", color = TextDim, fontSize = 8.5.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.8.sp, lineHeight = 10.sp, maxLines = 1)
+                }
+                Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primary.copy(alpha = .16f), border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = .22f)), modifier = Modifier.size(34.dp).pressTap(onClick = onAccount)) {
+                    Box(contentAlignment = Alignment.Center) {
+                        val avatar = localAvatarPath?.let { Uri.fromFile(File(it)).toString() } ?: top.anilibris.app.data.imageUrl(account?.avatar)
+                        if (avatar != null) Artwork(avatar, 0, Modifier.fillMaxSize())
+                        else Icon(Icons.Rounded.Person, "Профиль", Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
+                    }
+                }
             }
+            // Раскрывающаяся часть: кнопки профиля внутри той же панельки.
+            AnimatedVisibility(
+                visible = expanded,
+                enter = expandVertically(mtween(420, easing = IosEasing), expandFrom = Alignment.Top) + fadeIn(mtween(320, delayMillis = 60)),
+                exit = shrinkVertically(mtween(320, easing = IosEasing), shrinkTowards = Alignment.Top) + fadeOut(mtween(180))
+            ) { menu() }
         }
-    }
     }
 }
 
