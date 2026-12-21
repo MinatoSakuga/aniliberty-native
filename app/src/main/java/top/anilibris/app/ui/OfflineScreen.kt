@@ -46,7 +46,7 @@ fun OfflineShell(vm: MainViewModel) {
     // Тайтлы с хотя бы одной полностью скачанной серией; серии берём из состояния загрузок.
     val titles = remember(downloads) {
         OfflineStore.all(context).mapNotNull { title ->
-            val done = title.episodes.filter { downloads[Downloads.key(title.releaseId, it.episode.ordinal)]?.done == true }
+            val done = title.episodes.filter { it.completed || downloads[Downloads.key(title.releaseId, it.episode.ordinal)]?.done == true }
             if (done.isEmpty()) null else title.copy(episodes = done)
         }.sortedBy { it.release?.name?.main.orEmpty() }
     }

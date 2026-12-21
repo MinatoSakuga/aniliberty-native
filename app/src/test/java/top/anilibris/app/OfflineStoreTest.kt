@@ -24,5 +24,8 @@ class OfflineStoreTest {
         assertEquals(1.0, saved.episode.ordinal, 0.0)
         assertEquals(720, saved.quality)
         assertEquals("https://example.test/720.m3u8", saved.url)
+        assertFalse(saved.completed)
+        val done = Network.json.decodeFromString<OfflineTitle>(Network.json.encodeToString(back.copy(episodes = listOf(saved.copy(completed = true)))))
+        assertTrue(done.episodes.single().completed)
     }
 }

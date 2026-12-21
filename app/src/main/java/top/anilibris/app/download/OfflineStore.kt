@@ -10,7 +10,7 @@ import top.anilibris.app.data.Release
 import java.io.File
 
 /** Серия, которую скачали: сама серия, качество и адрес потока (он же ключ кэша загрузок). */
-@Serializable data class OfflineEpisode(val episode: Episode, val quality: Int, val url: String)
+@Serializable data class OfflineEpisode(val episode: Episode, val quality: Int, val url: String, val completed: Boolean = false)
 
 /** Тайтл для офлайн-режима: название, описание, постер и скачанные серии. */
 @Serializable data class OfflineTitle(val releaseId: Int, val release: Release? = null, val episodes: List<OfflineEpisode> = emptyList())
@@ -25,6 +25,13 @@ object OfflineStore {
 
     fun all(context: Context): List<OfflineTitle> = dir(context).listFiles().orEmpty()
         .mapNotNull { f -> runCatching { Network.json.decodeFromString<OfflineTitle>(f.readText()) }.getOrNull() }
+
+    /** Отмечает серию как полностью скачанную (или снимает отметку). Сохраняется на диск, переживает перезапуск. */
+    fun setCompleted(context: Context, releaseId: Int, ordinal: Double, value: Boolean) {
+        val title = load(context, releaseId) ?: return
+        val episodes = title.episodes.map { if (it.episode.ordinal == ordinal) it.copy(completed = value) else it }
+        runCatching { file(context, releaseId).writeText(Network.json.encodeToString(title.copy(episodes = episodes))) }
+    }
 
     /** Запоминает скачанную серию вместе с данными тайтла, чтобы открыть её без сети. */
     fun record(context: Context, releaseId: Int, release: Release?, episode: OfflineEpisode) {

@@ -50,10 +50,13 @@ object Downloads {
     private lateinit var upstream: DataSource.Factory
     private lateinit var downloadManager: DownloadManager
     private val batchIds = linkedSetOf<String>()
-    // Серии, которые отправили в сервис, но он ещё не показал их в списке загрузок.
+    // Серии, которые отправили в сервис, но он ещё не показал их.
     private val pendingAdds = linkedMapOf<String, Long>()
     private var batchOpen = false
     private val errors = mutableMapOf<String, String>()
+    // Состояние каждой серии по событиям загрузчика. Снимок списка загрузок может отставать и «терять» серию.
+    private val known = linkedMapOf<String, Int>()
+    private val percents = mutableMapOf<String, Float>()
     private val _state = MutableStateFlow<Map<String, DownloadInfo>>(emptyMap())
     val state: StateFlow<Map<String, DownloadInfo>> = _state.asStateFlow()
 
@@ -73,15 +76,24 @@ object Downloads {
             override fun onInitialized(downloadManager: DownloadManager) = publish()
             override fun onDownloadChanged(downloadManager: DownloadManager, download: Download, finalException: Exception?) {
                 if (finalException != null) errors[download.request.id] = finalException.message ?: finalException.javaClass.simpleName
+                remember(download)
                 publish()
                 finishBatchIfDone()
             }
-            override fun onDownloadRemoved(downloadManager: DownloadManager, download: Download) = publish()
+            override fun onDownloadRemoved(downloadManager: DownloadManager, download: Download) {
+                known.remove(download.request.id)
+                percents.remove(download.request.id)
+                publish()
+            }
         })
+        // Серии, скачанные в прошлых сессиях, помним по офлайн-записям: снимок загрузчика после перезапуска может быть неполным.
+        OfflineStore.all(appContext).forEach { title ->
+            title.episodes.filter { it.completed }.forEach { known[key(title.releaseId, it.episode.ordinal)] = Download.STATE_COMPLETED }
+        }
         publish()
         MainScope().launch {
             while (true) {
-                if (isBatchActive() || pendingAdds.isNotEmpty()) { publish(); finishBatchIfDone() }
+                if (batchOpen || pendingAdds.isNotEmpty() || known.values.any { isActiveState(it) }) { publish(); finishBatchIfDone() }
                 delay(500)
             }
         }
@@ -110,10 +122,11 @@ object Downloads {
 
     fun enqueue(releaseId: Int, ordinal: Double, url: String) {
         val id = key(releaseId, ordinal)
-        val existing = downloadManager.currentDownloads.firstOrNull { it.request.id == id }?.state
+        val existing = known[id] ?: downloadManager.currentDownloads.firstOrNull { it.request.id == id }?.state
         if (existing == Download.STATE_COMPLETED || existing == Download.STATE_QUEUED || existing == Download.STATE_DOWNLOADING) return
         if (existing == Download.STATE_FAILED) {
             errors.remove(id)
+            known.remove(id)
             DownloadService.sendRemoveDownload(appContext, AniDownloadService::class.java, id, false)
         }
         batchIds.add(id)
@@ -123,33 +136,52 @@ object Downloads {
     }
 
     fun remove(releaseId: Int, ordinal: Double) {
+        OfflineStore.setCompleted(appContext, releaseId, ordinal, false)
+        known.remove(key(releaseId, ordinal))
         DownloadService.sendRemoveDownload(appContext, AniDownloadService::class.java, key(releaseId, ordinal), false)
+        publish()
+    }
+
+    /** Запоминает состояние из события загрузчика. Завершённость сохраняем на диск. */
+    private fun remember(download: Download) {
+        val id = download.request.id
+        known[id] = download.state
+        percents[id] = download.percentDownloaded
+        if (download.state == Download.STATE_COMPLETED) {
+            val releaseId = id.substringBefore(':').toIntOrNull() ?: return
+            val ordinal = id.substringAfter(':').toDoubleOrNull() ?: return
+            OfflineStore.setCompleted(appContext, releaseId, ordinal, true)
+        }
     }
 
     private fun publish() {
-        val known = downloadManager.currentDownloads.map { it.request.id }.toSet()
+        // Снимок используем только для серий, которых ещё нет в known. Завершённую серию снимок не откатывает.
+        downloadManager.currentDownloads.forEach { d ->
+            val id = d.request.id
+            if (known[id] == null || known[id] != Download.STATE_COMPLETED) {
+                known[id] = d.state
+                percents[id] = d.percentDownloaded
+            }
+        }
         pendingAdds.keys.removeAll { it in known }
         // Сервис не показал серию за 15 секунд: считаем ошибкой, чтобы пакет не завис.
         val stale = pendingAdds.filter { System.currentTimeMillis() - it.value > 15_000 }.keys
         stale.forEach { errors[it] = "Сервис загрузок не ответил"; pendingAdds.remove(it) }
-        _state.value = downloadManager.currentDownloads.associate {
-            it.request.id to DownloadInfo(it.state, it.percentDownloaded.coerceAtLeast(0f), if (it.state == Download.STATE_FAILED) errors[it.request.id] else null)
+        _state.value = known.mapValues { (id, st) ->
+            DownloadInfo(st, percents[id]?.coerceAtLeast(0f) ?: 0f, if (st == Download.STATE_FAILED) errors[id] else null)
         }
     }
 
-    private fun isBatchActive(): Boolean = downloadManager.currentDownloads.any {
-        it.state == Download.STATE_QUEUED || it.state == Download.STATE_DOWNLOADING || it.state == Download.STATE_STOPPED || it.state == Download.STATE_RESTARTING
-    }
+    private fun isActiveState(state: Int?) =
+        state == Download.STATE_QUEUED || state == Download.STATE_DOWNLOADING || state == Download.STATE_STOPPED || state == Download.STATE_RESTARTING
 
     private fun finishBatchIfDone() {
-        if (batchOpen || batchIds.isEmpty() || pendingAdds.isNotEmpty() || isBatchActive()) return
-        val byId = downloadManager.currentDownloads.associateBy { it.request.id }
-        val done = batchIds.count { byId[it]?.state == Download.STATE_COMPLETED }
-        val failed = batchIds.count { byId[it]?.state == Download.STATE_FAILED }
-        // Серии, которые не стали ни завершёнными, ни ошибочными: показываем их состояние, а не молчаливый «0 из N».
-        val lost = batchIds.filter { byId[it]?.state != Download.STATE_COMPLETED && byId[it]?.state != Download.STATE_FAILED }
+        if (batchOpen || batchIds.isEmpty() || pendingAdds.isNotEmpty() || batchIds.any { isActiveState(known[it]) }) return
+        val done = batchIds.count { known[it] == Download.STATE_COMPLETED }
+        val failed = batchIds.count { known[it] == Download.STATE_FAILED }
+        val lost = batchIds.filter { known[it] != Download.STATE_COMPLETED && known[it] != Download.STATE_FAILED }
         val total = batchIds.size
-        val lostStates = lost.map { stateName(byId[it]?.state) }.distinct().joinToString()
+        val lostStates = lost.map { stateName(known[it]) }.distinct().joinToString()
         batchIds.clear()
         val reason = errors.values.firstOrNull()
         val ok = failed == 0 && lost.isEmpty()
@@ -173,7 +205,7 @@ object Downloads {
     fun foregroundNotification(downloads: List<Download>): Notification {
         val current = downloads.firstOrNull { it.state == Download.STATE_DOWNLOADING } ?: downloads.firstOrNull { it.state == Download.STATE_QUEUED }
         val total = batchIds.size.coerceAtLeast(1)
-        val done = batchIds.count { id -> downloads.any { it.request.id == id && it.state == Download.STATE_COMPLETED } }
+        val done = batchIds.count { known[it] == Download.STATE_COMPLETED }
         val index = (done + 1).coerceAtMost(total)
         val currentFraction = (current?.percentDownloaded ?: 0f).coerceIn(0f, 100f) / 100f
         val overall = ((done + currentFraction) / total * 100f).roundToInt().coerceIn(0, 100)
