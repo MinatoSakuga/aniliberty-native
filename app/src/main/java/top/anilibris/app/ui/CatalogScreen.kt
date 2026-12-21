@@ -72,16 +72,24 @@ import top.anilibris.app.data.*
         val continueEntry = library.history.values.filter { (it.opened || it.time > 0) && !it.watched }.maxByOrNull { it.updatedAt }
         val continueRelease = continueEntry?.let { releases[it.releaseId] }
         var continueDismissed by rememberSaveable { mutableStateOf(false) }
-        if (!continueDismissed && continueEntry != null && continueRelease != null) {
-            Panel(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 8.dp)) {
-                Row(Modifier.fillMaxWidth().pressTap { vm.openEpisodes(continueRelease.id) }.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    PosterArt(continueRelease, Modifier.size(54.dp, 74.dp).clip(RoundedCornerShape(14.dp)))
+        // Панелька уезжает вверх под шапку-панельку, когда список листают вниз, и возвращается у самого начала.
+        val scrolledDown by remember { derivedStateOf { gridState.firstVisibleItemIndex > 0 || gridState.firstVisibleItemScrollOffset > 24 } }
+        AnimatedVisibility(
+            visible = !continueDismissed && !scrolledDown && continueEntry != null && continueRelease != null,
+            enter = expandVertically(mtween(380, easing = IosEasing), expandFrom = Alignment.Top) + slideInVertically(mtween(380, easing = IosEasing)) { -it } + fadeIn(mtween(260)),
+            exit = shrinkVertically(mtween(360, easing = IosEasing), shrinkTowards = Alignment.Top) + slideOutVertically(mtween(360, easing = IosEasing)) { -it } + fadeOut(mtween(240))
+        ) {
+            val entry = continueEntry; val release = continueRelease
+            if (entry != null && release != null) Panel(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 8.dp)) {
+                // Тап по любой части, кроме «play» и крестика, — список серий. «play» — последняя просмотренная серия.
+                Row(Modifier.fillMaxWidth().pressTap { vm.openEpisodes(release.id) }.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    PosterArt(release, Modifier.size(54.dp, 74.dp).clip(RoundedCornerShape(14.dp)))
                     Column(Modifier.weight(1f).padding(start = 12.dp)) {
                         Text("Продолжить просмотр", color = MaterialTheme.colorScheme.primary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                        Text(continueRelease.name.main, color = TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 3.dp))
-                        Text("${continueEntry.ordinal.toInt()} серия", color = TextSecondary, fontSize = 10.sp, modifier = Modifier.padding(top = 4.dp))
+                        Text(release.name.main, color = TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 3.dp))
+                        Text("${entry.ordinal.toInt()} серия", color = TextSecondary, fontSize = 10.sp, modifier = Modifier.padding(top = 4.dp))
                     }
-                    Box(Modifier.size(44.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary), contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(44.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary).pressTap { vm.continueRelease(release.id) }, contentAlignment = Alignment.Center) {
                         Icon(Icons.Rounded.PlayArrow, "Смотреть", Modifier.size(24.dp), tint = Color.White)
                     }
                     Box(Modifier.padding(start = 6.dp).size(32.dp).pressTap(onClick = { continueDismissed = true }), contentAlignment = Alignment.Center) {
