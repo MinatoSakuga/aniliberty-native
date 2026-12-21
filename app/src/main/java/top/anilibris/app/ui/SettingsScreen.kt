@@ -12,6 +12,15 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.Canvas
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -50,27 +59,13 @@ import top.anilibris.app.MainViewModel
         // Категории — просто подписи; каждый пункт — отдельная панелька.
         LazyColumn(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 120.dp)) {
             item {
-                SettingsLabel("АККАУНТ")
-                Panel(Modifier.fillMaxWidth().padding(bottom = 8.dp).pressTap { if (auth.profile == null) vm.openLogin() else vm.openAccount() }) {
-                    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.size(34.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary.copy(alpha = .14f)), contentAlignment = Alignment.Center) {
-                            Icon(Icons.Rounded.Person, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
-                        }
-                        Text(auth.profile?.displayName ?: "Войти в AniLibris", modifier = Modifier.weight(1f).padding(start = 12.dp), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-                        Icon(Icons.Rounded.ChevronRight, null, Modifier.size(18.dp), tint = TextDim)
-                    }
-                }
-            }
-            item {
                 SettingsLabel("ТЕМА")
                 PanelSegments(listOf("dark" to "Тёмная", "light" to "Светлая"), settings.themeMode) { key -> vm.repo.store.updateSettings { it.copy(themeMode = key) } }
                 SettingsLabel("АКЦЕНТ")
-                Panel(Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(13.dp), verticalArrangement = Arrangement.spacedBy(13.dp), modifier = Modifier.padding(16.dp)) {
-                        accents.forEach { accent ->
-                            Surface(onClick = { vm.repo.store.updateSettings { it.copy(accent = accent.key) } }, shape = CircleShape, color = accent.color, border = BorderStroke(if (settings.accent == accent.key) 3.dp else 0.dp, TextPrimary), modifier = Modifier.size(40.dp)) {
-                                Box(contentAlignment = Alignment.Center) { if (settings.accent == accent.key) Icon(Icons.Rounded.Check, accent.title, Modifier.size(19.dp), tint = if (contrastRatio(Color.White, accent.color) >= 3.0) Color.White else Color(0xFF171719)) }
-                            }
+                Panel(Modifier.fillMaxWidth().padding(bottom = 6.dp)) {
+                    LazyRow(contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        items(accents, key = { it.key }) { accent ->
+                            AccentPreview(accent, selected = settings.accent == accent.key, dark = IsDarkTheme) { vm.repo.store.updateSettings { it.copy(accent = accent.key) } }
                         }
                     }
                 }
@@ -95,7 +90,6 @@ import top.anilibris.app.MainViewModel
                 }
                 if (settings.notifications) {
                     PanelSegments(listOf(false to "Мои коллекции", true to "Все новинки"), settings.notifyAll) { all -> vm.repo.store.updateSettings { it.copy(notifyAll = all) } }
-                    Spacer(Modifier.height(8.dp))
                 }
             }
             item {
@@ -114,12 +108,12 @@ import top.anilibris.app.MainViewModel
 }
 
 @Composable private fun SettingsLabel(text: String) {
-    Text(text, color = MaterialTheme.colorScheme.primary, fontSize = 10.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 18.dp, bottom = 8.dp, start = 4.dp))
+    Text(text, color = MaterialTheme.colorScheme.primary, fontSize = 10.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 12.dp, bottom = 6.dp, start = 4.dp))
 }
 
 /** Пункт настроек в панельке: вся строка переключает значение, справа — ползунок. */
 @Composable private fun SettingsRow(title: String, subtitle: String, checked: Boolean, change: (Boolean) -> Unit) {
-    Panel(Modifier.fillMaxWidth().padding(bottom = 8.dp).pressTap { change(!checked) }) {
+    Panel(Modifier.fillMaxWidth().padding(bottom = 6.dp).pressTap { change(!checked) }) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 13.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f).padding(end = 14.dp)) {
                 Text(title, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
@@ -131,10 +125,74 @@ import top.anilibris.app.MainViewModel
 }
 
 @Composable private fun SettingsAction(title: String, icon: ImageVector, action: () -> Unit) {
-    Panel(Modifier.fillMaxWidth().padding(bottom = 8.dp).pressTap(onClick = action)) {
+    Panel(Modifier.fillMaxWidth().padding(bottom = 6.dp).pressTap(onClick = action)) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(icon, null, Modifier.size(19.dp), tint = TextSecondary)
             Text(title, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 12.dp))
         }
     }
+}
+
+/** Палитра мини-макета: светлая и тёмная тема, как в нейронном макете. */
+private class MockPalette(val frame: Color, val card: Color, val ink: Color, val soft: Color, val bar: Color)
+private val MockLight = MockPalette(Color(0xFFF3F3F5), Color(0xFFFFFFFF), Color(0xFF75757D), Color(0xFFCBCBD2), Color(0xFFE4E4E9))
+private val MockDark = MockPalette(Color(0xFF0E0E12), Color(0xFF1F1F24), Color(0xFF9A9AA3), Color(0xFF4B4B54), Color(0xFF33333B))
+
+/** Карточка акцента: мини-макет приложения в цвете акцента. Выбранная — с обводкой и галочкой, остальные — точкой. */
+@Composable private fun AccentPreview(accent: Accent, selected: Boolean, dark: Boolean, onClick: () -> Unit) {
+    val palette = if (dark) MockDark else MockLight
+    val shape = RoundedCornerShape(14.dp)
+    Column(Modifier.width(84.dp).pressTap(onClick = onClick), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(Modifier.fillMaxWidth().aspectRatio(754f / 1568f).clip(shape).border(if (selected) 2.dp else 0.dp, if (selected) accent.color else Color.Transparent, shape)) {
+            Canvas(Modifier.fillMaxSize()) { drawAccentMockup(accent.color, palette) }
+        }
+        Box(Modifier.padding(top = 8.dp).size(24.dp).clip(CircleShape).background(accent.color), contentAlignment = Alignment.Center) {
+            if (selected) Icon(Icons.Rounded.Check, accent.title, Modifier.size(14.dp), tint = if (contrastRatio(Color.White, accent.color) >= 3.0) Color.White else Color(0xFF171719))
+        }
+    }
+}
+
+/** Рисует макет по координатам 754×1568: шапка, большая карточка с кольцом, красная кнопка, плитки, карточка постера и нижняя панель. */
+private fun DrawScope.drawAccentMockup(accent: Color, p: MockPalette) {
+    val k = size.width / 754f
+    fun rr(x: Float, y: Float, w: Float, h: Float, r: Float, c: Color) = drawRoundRect(c, Offset(x * k, y * k), Size(w * k, h * k), CornerRadius(r * k))
+    fun dot(cx: Float, cy: Float, r: Float, c: Color) = drawCircle(c, r * k, Offset(cx * k, cy * k))
+    rr(0f, 0f, 754f, 1568f, 90f, p.frame)
+    // шапка: логотип в акценте, две полоски, аватар
+    val logo = Path().apply {
+        moveTo(111 * k, 50 * k); lineTo(172 * k, 155 * k); lineTo(126 * k, 155 * k); lineTo(111 * k, 125 * k); lineTo(96 * k, 155 * k); lineTo(50 * k, 155 * k); close()
+    }
+    drawPath(logo, accent)
+    rr(200f, 58f, 252f, 38f, 19f, p.ink)
+    rr(200f, 114f, 312f, 26f, 13f, p.soft)
+    dot(651f, 103f, 60f, p.soft)
+    // большая карточка: заголовок, кольцо, список, акцентный маркер
+    rr(36f, 198f, 682f, 556f, 60f, p.card)
+    rr(88f, 250f, 342f, 36f, 18f, p.ink)
+    drawArc(p.soft, 0f, 360f, false, Offset(112f * k, 363f * k), Size(236f * k, 236f * k), style = Stroke(45f * k))
+    for (y in listOf(374f, 437f, 500f, 562f, 625f)) {
+        dot(421f, y, 15f, p.soft)
+        rr(458f, y - 12f, 193f, 24f, 12f, p.bar)
+    }
+    rr(88f, 665f, 260f, 30f, 15f, p.soft)
+    rr(620f, 650f, 39f, 61f, 14f, accent)
+    // красная кнопка и две плитки
+    rr(59f, 790f, 636f, 112f, 56f, accent)
+    rr(59f, 932f, 308f, 104f, 52f, p.card)
+    rr(388f, 932f, 307f, 104f, 52f, p.card)
+    // карточка постера
+    rr(36f, 1079f, 682f, 253f, 52f, p.card)
+    rr(66f, 1108f, 141f, 194f, 22f, p.soft)
+    rr(243f, 1134f, 231f, 32f, 16f, accent)
+    rr(243f, 1193f, 253f, 35f, 16f, p.ink)
+    rr(243f, 1256f, 120f, 24f, 12f, p.bar)
+    dot(613f, 1205f, 64f, accent)
+    // нижняя панель: активная капсула в акценте и три точки
+    rr(36f, 1383f, 526f, 141f, 70f, p.card)
+    rr(55f, 1400f, 196f, 105f, 52f, accent.copy(alpha = .18f))
+    dot(103f, 1452f, 23f, accent)
+    rr(144f, 1441f, 78f, 22f, 11f, accent)
+    dot(332f, 1452f, 23f, p.ink); dot(417f, 1452f, 23f, p.ink); dot(502f, 1452f, 23f, p.ink)
+    dot(647f, 1453f, 70f, p.card)
+    dot(647f, 1453f, 23f, p.ink)
 }
