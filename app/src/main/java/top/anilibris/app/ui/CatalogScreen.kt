@@ -85,7 +85,7 @@ import top.anilibris.app.data.*
                 Row(Modifier.fillMaxWidth().pressTap { vm.openEpisodes(release.id) }.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     PosterArt(release, Modifier.size(54.dp, 74.dp).clip(RoundedCornerShape(14.dp)))
                     Column(Modifier.weight(1f).padding(start = 12.dp)) {
-                        Text("Продолжить просмотр", color = MaterialTheme.colorScheme.primary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Text("Продолжить просмотр", color = AccentText, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                         Text(release.name.main, color = TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 3.dp))
                         Text("${entry.ordinal.toInt()} серия", color = TextSecondary, fontSize = 10.sp, modifier = Modifier.padding(top = 4.dp))
                     }
@@ -150,7 +150,7 @@ import top.anilibris.app.data.*
 }
 
 @Composable private fun FilterLabel(text: String) {
-    Text(text, color = MaterialTheme.colorScheme.primary, fontSize = 10.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 18.dp, bottom = 8.dp, start = 4.dp))
+    Text(text, color = AccentText, fontSize = 10.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 18.dp, bottom = 8.dp, start = 4.dp))
 }
 
 @Composable private fun FilterYearField(value: String, label: String, modifier: Modifier, onChange: (String) -> Unit) {
@@ -175,8 +175,8 @@ private val sortOptions = listOf("FRESH_AT_DESC" to "Обновления", "RAT
     val label = sortOptions.firstOrNull { it.first == current }?.second ?: "Обновления"
     Box {
         Row(Modifier.pressTap { open = true }.padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(label, color = MaterialTheme.colorScheme.primary, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-            Icon(Icons.Rounded.ArrowDropDown, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
+            Text(label, color = AccentText, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+            Icon(Icons.Rounded.ArrowDropDown, null, Modifier.size(16.dp), tint = AccentText)
         }
         if (open) Popup(
             alignment = Alignment.TopEnd,
@@ -208,7 +208,7 @@ private val sortOptions = listOf("FRESH_AT_DESC" to "Обновления", "RAT
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Text(title, fontSize = 13.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold, color = if (selected) MaterialTheme.colorScheme.primary else TextPrimary, modifier = Modifier.weight(1f))
-                                    if (selected) Icon(Icons.Rounded.Check, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
+                                    if (selected) Icon(Icons.Rounded.Check, null, Modifier.size(18.dp), tint = AccentText)
                                 }
                             }
                         }

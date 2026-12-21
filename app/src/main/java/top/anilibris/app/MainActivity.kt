@@ -1,5 +1,7 @@
 package top.anilibris.app
 
+import top.anilibris.app.ui.AccentText
+
 import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.os.Bundle
@@ -202,7 +204,7 @@ private fun SplashScreen() {
         }
         LinearProgressIndicator(
             Modifier.fillMaxWidth().padding(horizontal = 64.dp).align(Alignment.BottomCenter).padding(bottom = 84.dp).height(3.dp).clip(RoundedCornerShape(2.dp)),
-            color = MaterialTheme.colorScheme.primary, trackColor = SurfaceHigh
+            color = AccentText, trackColor = SurfaceHigh
         )
     }
 }

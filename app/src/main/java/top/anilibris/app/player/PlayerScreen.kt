@@ -1,5 +1,7 @@
 package top.anilibris.app.player
 
+import top.anilibris.app.ui.AccentText
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -126,7 +128,7 @@ import top.anilibris.app.data.*
         )
     }) {
         AndroidView(factory = { PlayerView(context).apply { useController = false; setShutterBackgroundColor(android.graphics.Color.BLACK); resizeMode = androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FIT; this.player = player } }, update = { it.player = player }, modifier = Modifier.fillMaxSize())
-        if (buffering && error == null) CircularProgressIndicator(Modifier.align(Alignment.Center).size(42.dp), color = MaterialTheme.colorScheme.primary, strokeWidth = 3.dp)
+        if (buffering && error == null) CircularProgressIndicator(Modifier.align(Alignment.Center).size(42.dp), color = AccentText, strokeWidth = 3.dp)
         if (error != null) Column(Modifier.align(Alignment.Center).padding(30.dp), horizontalAlignment = Alignment.CenterHorizontally) { Icon(Icons.Rounded.WifiOff, null, Modifier.size(38.dp), tint = Color.White); Text(error!!, color = Color.White, fontSize = 13.sp, modifier = Modifier.padding(top = 12.dp)); AppButton("Повторить", Modifier.padding(top = 16.dp)) { retry++ } }
 
         seekFeedback?.let { (direction, amount) ->

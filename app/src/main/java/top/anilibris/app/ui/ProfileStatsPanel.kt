@@ -88,7 +88,7 @@ fun ProfileStatsPanel(vm: MainViewModel, modifier: Modifier = Modifier, expanded
                             Text("Всего просмотрено", color = TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                             Text("серий: $watchedEpisodes", color = TextSecondary, fontSize = 11.sp, modifier = Modifier.padding(top = 3.dp))
                         }
-                        Text("$watchedTitles", color = MaterialTheme.colorScheme.primary, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                        Text("$watchedTitles", color = AccentText, fontSize = 22.sp, fontWeight = FontWeight.Bold)
                     }
                 }
             }

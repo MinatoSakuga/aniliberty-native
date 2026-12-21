@@ -72,7 +72,7 @@ fun LoginScreen(vm: MainViewModel, onSkip: () -> Unit) {
                             Column(Modifier.padding(18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                                 Text("Ваш код", color = TextSecondary, fontSize = 11.sp)
                                 Text(otp.code, fontSize = 34.sp, fontWeight = FontWeight.Bold, letterSpacing = 6.sp, modifier = Modifier.padding(top = 8.dp))
-                                Text("Ожидает подтверждения", color = MaterialTheme.colorScheme.primary, fontSize = 11.sp, modifier = Modifier.padding(top = 7.dp))
+                                Text("Ожидает подтверждения", color = AccentText, fontSize = 11.sp, modifier = Modifier.padding(top = 7.dp))
                             }
                         }
                         Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(9.dp)) {

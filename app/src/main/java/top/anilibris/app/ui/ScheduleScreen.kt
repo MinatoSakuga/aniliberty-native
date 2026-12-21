@@ -96,7 +96,7 @@ private fun ScheduleTile(release: Release, entry: ScheduleItem, reminded: Boolea
         Text(buildString { append(release.year ?: "—"); append(" · "); append(release.type?.value ?: "TV"); append(" · "); append(release.ageRating.label); release.shikimori?.rating?.let { append(" · ★ "); append("%.1f".format(it)) } }, color = TextSecondary, fontSize = 8.5.sp, lineHeight = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
         Text(
             if (hasUpdate) "Вышла новая серия" else if (entry.complete) "Сезон целиком" else "Далее: ${entry.next ?: "—"}",
-            color = MaterialTheme.colorScheme.primary, fontSize = 8.5.sp, lineHeight = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            color = AccentText, fontSize = 8.5.sp, lineHeight = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(top = 3.dp)
         )
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 2.dp)) {
@@ -124,7 +124,7 @@ private fun ScheduleRow(release: Release, entry: ScheduleItem, reminded: Boolean
             if (release.genres.isNotEmpty()) Text(release.genres.take(2).joinToString(" · ") { it.name }, color = TextDim, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 3.dp))
             Text(
                 if (hasUpdate) "Вышла новая серия" else if (entry.complete) "Сезон вышел целиком" else "Следующая серия ${entry.next ?: "—"}",
-                color = MaterialTheme.colorScheme.primary, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
+                color = AccentText, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
                 modifier = Modifier.padding(top = 5.dp)
             )
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 3.dp)) {

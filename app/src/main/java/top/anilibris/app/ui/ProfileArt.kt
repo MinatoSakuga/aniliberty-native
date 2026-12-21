@@ -169,7 +169,7 @@ fun AvatarStack(
         ) {
             if (avatarUrl != null) Artwork(avatarUrl, 0, Modifier.fillMaxSize())
             else Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Icon(Icons.Rounded.Person, null, Modifier.size(size * .38f), tint = MaterialTheme.colorScheme.primary)
+                Icon(Icons.Rounded.Person, null, Modifier.size(size * .38f), tint = AccentText)
             }
         }
         if (levelLabel != null) {

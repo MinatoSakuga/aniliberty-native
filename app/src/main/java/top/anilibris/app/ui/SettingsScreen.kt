@@ -108,7 +108,7 @@ import top.anilibris.app.MainViewModel
 }
 
 @Composable private fun SettingsLabel(text: String) {
-    Text(text, color = MaterialTheme.colorScheme.primary, fontSize = 10.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 12.dp, bottom = 6.dp, start = 4.dp))
+    Text(text, color = AccentText, fontSize = 10.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 12.dp, bottom = 6.dp, start = 4.dp))
 }
 
 /** Пункт настроек в панельке: вся строка переключает значение, справа — ползунок. */

@@ -53,6 +53,8 @@ data class AppPalette(
     val navTint: Color,
     val divider: Color
 )
+val LocalAccentText = staticCompositionLocalOf { Color.Unspecified }
+val AccentText: Color @Composable get() = LocalAccentText.current
 val LocalAppPalette = staticCompositionLocalOf {
     AppPalette(true, Color(0xFF101113), Color(0xFF191A1E), Color(0xFF24252B), Color(0xFFF6F4F1), Color(0xFFB4B4BE), Color(0xFF9A9BA6), Color(0xFF4A4B55), Color.White.copy(alpha = .05f), Color.White.copy(alpha = .14f), Color(0xFF14151A).copy(alpha = .68f), Color(0xFF17191F).copy(alpha = .46f), Color.White.copy(alpha = .06f))
 }
@@ -126,7 +128,8 @@ private val typo = Typography(
         divider = Color(0xFF101113).copy(alpha = .08f)
     )
     val base = accents.firstOrNull { it.key == accent }?.color ?: accents.first().color
-    val primary = readableAccent(base, palette.bg, dark)
+    val primary = base
+    val accentText = readableAccent(base, palette.bg, dark)
     val onPrimary = onColor(primary)
     val scheme = if (dark) darkColorScheme(
         primary = primary, onPrimary = onPrimary,
@@ -151,7 +154,7 @@ private val typo = Typography(
     )
     CompositionLocalProvider(LocalAppPalette provides palette) {
         MaterialTheme(colorScheme = scheme, typography = typo, shapes = Shapes(small = RoundedCornerShape(5.dp), medium = RoundedCornerShape(5.dp), large = RoundedCornerShape(8.dp))) {
-            CompositionLocalProvider(LocalContentColor provides palette.text, content = content)
+            CompositionLocalProvider(LocalContentColor provides palette.text, LocalAccentText provides accentText, content = content)
         }
     }
 }

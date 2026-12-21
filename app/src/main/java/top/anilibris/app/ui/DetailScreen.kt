@@ -64,7 +64,7 @@ import top.anilibris.app.data.*
                     OutlinedButton(onClick = { vm.openCollection(id) }, modifier = Modifier.weight(1f).height(46.dp), shape = RoundedCornerShape(13.dp), contentPadding = PaddingValues(horizontal = 8.dp)) { Icon(if (kind != null) Icons.Rounded.Check else Icons.Rounded.Add, null, Modifier.size(16.dp)); Text((kind?.title ?: "В коллекцию").uppercase(), fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.5.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 5.dp)) }
                     NotificationBell(reminded, updates.containsKey(id), { vm.repo.toggleReminder(id) }, Modifier.size(42.dp))
                 }
-                if (updates.containsKey(id)) Text("Вышла новая серия ${updates[id]?.ordinal?.toInt() ?: ""}. Уже можно смотреть.", color = MaterialTheme.colorScheme.primary, fontSize = 11.sp, modifier = Modifier.padding(top = 8.dp))
+                if (updates.containsKey(id)) Text("Вышла новая серия ${updates[id]?.ordinal?.toInt() ?: ""}. Уже можно смотреть.", color = AccentText, fontSize = 11.sp, modifier = Modifier.padding(top = 8.dp))
                 OutlinedButton(onClick = { vm.openEpisodes(id) }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp), shape = RoundedCornerShape(13.dp)) { Icon(Icons.Rounded.VideoLibrary, null, Modifier.size(18.dp)); Text("  ВСЕ СЕРИИ · ${episodes.size}", fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.7.sp) }
             }
             }
@@ -105,7 +105,7 @@ import top.anilibris.app.data.*
             Column(Modifier.padding(horizontal = 22.dp).padding(top = 4.dp)) {
                 Surface(onClick = { open = !open }, shape = RoundedCornerShape(10.dp), color = SurfaceHigh, contentColor = TextPrimary, modifier = Modifier.fillMaxWidth()) {
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
-                        Icon(Icons.Rounded.Layers, null, Modifier.size(14.dp), tint = MaterialTheme.colorScheme.primary)
+                        Icon(Icons.Rounded.Layers, null, Modifier.size(14.dp), tint = AccentText)
                         Text("  Части · ${parts.size}", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                         Text(if (open) "Свернуть" else "Показать", color = TextSecondary, fontSize = 10.sp)
                         Icon(if (open) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore, null, Modifier.size(17.dp).padding(start = 4.dp), tint = TextSecondary)
@@ -122,7 +122,7 @@ import top.anilibris.app.data.*
                             Text(part.name.main, fontSize = 11.5.sp, fontWeight = if (current) FontWeight.Bold else FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, color = if (current) MaterialTheme.colorScheme.primary else TextPrimary)
                             Text(listOfNotNull(part.year?.toString(), if (current) "вы открыли" else null).joinToString(" · "), color = TextSecondary, fontSize = 9.5.sp)
                         }
-                        if (current) Icon(Icons.Rounded.CheckCircle, null, Modifier.size(15.dp), tint = MaterialTheme.colorScheme.primary)
+                        if (current) Icon(Icons.Rounded.CheckCircle, null, Modifier.size(15.dp), tint = AccentText)
                         else Icon(Icons.Rounded.ChevronRight, null, Modifier.size(15.dp), tint = TextDim)
                     }
                 }

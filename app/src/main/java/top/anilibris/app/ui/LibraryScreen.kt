@@ -73,8 +73,8 @@ fun LibraryScreen(vm: MainViewModel) {
                 color = TextPrimary, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f)
             )
             if (favoriteSelected) Row(Modifier.pressTap(onClick = vm::toggleFavoriteDirection).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(if (settings.favoritesNewestFirst) Icons.Rounded.ArrowDownward else Icons.Rounded.ArrowUpward, null, Modifier.size(15.dp), tint = MaterialTheme.colorScheme.primary)
-                Text((if (settings.favoritesNewestFirst) " Сначала новые" else " Сначала старые").uppercase(), color = MaterialTheme.colorScheme.primary, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.5.sp)
+                Icon(if (settings.favoritesNewestFirst) Icons.Rounded.ArrowDownward else Icons.Rounded.ArrowUpward, null, Modifier.size(15.dp), tint = AccentText)
+                Text((if (settings.favoritesNewestFirst) " Сначала новые" else " Сначала старые").uppercase(), color = AccentText, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.5.sp)
             }
             ViewToggle(settings.libraryGrid) { grid -> vm.repo.store.updateSettings { it.copy(libraryGrid = grid) } }
         }
@@ -154,7 +154,7 @@ private fun LibraryTabs(
                 Icon(Icons.Rounded.Bookmark, null, Modifier.size(14.dp), tint = if (favoriteSelected) MaterialTheme.colorScheme.primary else TextSecondary)
                 Text(" Избранное", fontSize = 10.sp, fontWeight = FontWeight.SemiBold, color = if (favoriteSelected) MaterialTheme.colorScheme.primary else TextPrimary, maxLines = 1)
                 Text(" $favoriteCount", fontSize = 9.sp, color = TextSecondary)
-                if (favoriteSelected) Icon(if (favoritesNewestFirst) Icons.Rounded.ArrowDownward else Icons.Rounded.ArrowUpward, null, Modifier.size(12.dp).padding(start = 2.dp), tint = MaterialTheme.colorScheme.primary)
+                if (favoriteSelected) Icon(if (favoritesNewestFirst) Icons.Rounded.ArrowDownward else Icons.Rounded.ArrowUpward, null, Modifier.size(12.dp).padding(start = 2.dp), tint = AccentText)
             }
         }
         keys.forEach { key ->

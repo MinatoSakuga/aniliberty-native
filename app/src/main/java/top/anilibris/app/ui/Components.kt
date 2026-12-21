@@ -90,7 +90,7 @@ fun EpisodeArt(releaseId: Int, episode: Episode?, modifier: Modifier = Modifier,
 
 @Composable
 fun Brand(modifier: Modifier = Modifier.size(29.dp)) {
-    Icon(painterResource(R.drawable.ic_brand), null, modifier, tint = MaterialTheme.colorScheme.primary)
+    Icon(painterResource(R.drawable.ic_brand), null, modifier, tint = AccentText)
 }
 
 @Composable
@@ -109,7 +109,7 @@ fun SectionHeading(title: String, action: String? = null, onClick: (() -> Unit)?
     Row(Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
         if (action != null) TextButton(onClick = { onClick?.invoke() }, contentPadding = PaddingValues(horizontal = 4.dp)) {
-            Text(action.uppercase(), fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.5.sp, color = MaterialTheme.colorScheme.primary)
+            Text(action.uppercase(), fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.5.sp, color = AccentText)
             Icon(Icons.Rounded.ChevronRight, null, Modifier.size(15.dp))
         }
     }
@@ -119,7 +119,7 @@ fun SectionHeading(title: String, action: String? = null, onClick: (() -> Unit)?
 fun EmptyState(icon: ImageVector, title: String, text: String, button: String? = null, action: (() -> Unit)? = null) {
     Column(Modifier.fillMaxWidth().padding(28.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Surface(shape = RoundedCornerShape(23.dp), color = MaterialTheme.colorScheme.primaryContainer, modifier = Modifier.size(68.dp)) {
-            Box(contentAlignment = Alignment.Center) { Icon(icon, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(30.dp)) }
+            Box(contentAlignment = Alignment.Center) { Icon(icon, null, tint = AccentText, modifier = Modifier.size(30.dp)) }
         }
         Spacer(Modifier.height(17.dp))
         Text(title, style = MaterialTheme.typography.titleMedium)
@@ -183,7 +183,7 @@ fun AppChip(text: String, selected: Boolean = false, modifier: Modifier = Modifi
 @Composable
 fun AppButton(text: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
     val interaction = remember { MutableInteractionSource() }
-    Surface(onClick = onClick, enabled = enabled, shape = FlatShape, color = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary, modifier = modifier.height(46.dp).pressScale(interaction), interactionSource = interaction) {
+    Surface(onClick = onClick, enabled = enabled, shape = FlatShape, color = AccentText, contentColor = MaterialTheme.colorScheme.onPrimary, modifier = modifier.height(46.dp).pressScale(interaction), interactionSource = interaction) {
         Box(Modifier.fillMaxWidth().padding(horizontal = 18.dp), contentAlignment = Alignment.Center) {
             Text(text.uppercase(), fontSize = 12.5.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp, maxLines = 1)
         }
@@ -218,7 +218,7 @@ fun AppHeader(account: top.anilibris.app.data.Profile?, localAvatarPath: String?
                     Box(contentAlignment = Alignment.Center) {
                         val avatar = localAvatarPath?.let { Uri.fromFile(File(it)).toString() } ?: top.anilibris.app.data.imageUrl(account?.avatar)
                         if (avatar != null) Artwork(avatar, 0, Modifier.fillMaxSize())
-                        else Icon(Icons.Rounded.Person, "Профиль", Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
+                        else Icon(Icons.Rounded.Person, "Профиль", Modifier.size(18.dp), tint = AccentText)
                     }
                 }
             }
@@ -316,7 +316,7 @@ fun ContinueCard(entry: WatchEntry, release: Release, onClick: () -> Unit) {
             Column(Modifier.weight(1f).padding(start = 11.dp)) {
                 Text(release.name.main, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                 Text("Серия ${if (entry.ordinal % 1 == 0.0) entry.ordinal.toInt() else entry.ordinal} · ${formatTime(entry.time)}", color = TextSecondary, fontSize = 10.sp, modifier = Modifier.padding(top = 6.dp))
-                LinearProgressIndicator(progress = { entry.progress }, modifier = Modifier.fillMaxWidth().padding(top = 11.dp).height(3.dp).clip(CircleShape), color = MaterialTheme.colorScheme.primary, trackColor = SurfaceHigh)
+                LinearProgressIndicator(progress = { entry.progress }, modifier = Modifier.fillMaxWidth().padding(top = 11.dp).height(3.dp).clip(CircleShape), color = AccentText, trackColor = SurfaceHigh)
             }
         }
     }
@@ -371,7 +371,7 @@ fun NotificationBell(reminded: Boolean, hasUpdate: Boolean, onClick: () -> Unit,
         }
         if (hasUpdate) Surface(
             shape = CircleShape,
-            color = MaterialTheme.colorScheme.primary,
+            color = AccentText,
             contentColor = MaterialTheme.colorScheme.onPrimary,
             modifier = Modifier.align(Alignment.TopEnd).padding(top = 4.dp, end = 4.dp).size(15.dp)
         ) { Box(contentAlignment = Alignment.Center) { Icon(Icons.Rounded.Check, "Вышла новая серия", Modifier.size(10.dp)) } }
