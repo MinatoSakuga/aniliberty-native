@@ -20,6 +20,11 @@ import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
@@ -35,11 +40,35 @@ import top.anilibris.app.data.*
     val details by vm.repo.details.collectAsStateWithLifecycle(); val library by vm.repo.library.collectAsStateWithLifecycle(); val release = vm.repo.release(id); val episodes = Rules.releasedEpisodes(details[id])
     var query by remember(id) { mutableStateOf("") }; var descending by remember(id) { mutableStateOf(false) }
     val filtered = episodes.filter { query.isBlank() || it.number.contains(query) || it.name?.contains(query, true) == true }.let { if (descending) it.reversed() else it }
+    val watchedCount = episodes.count { Rules.watched(library.history["$id:${it.ordinal}"]) }
     ModalBottomSheet(onDismissRequest = vm::dismissEpisodes, containerColor = SurfaceDark, contentColor = TextPrimary, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-        Column(Modifier.fillMaxWidth().fillMaxHeight(.88f).padding(horizontal = 18.dp)) {
-            Text(release?.name?.main ?: "Серии", style = MaterialTheme.typography.titleMedium, maxLines = 1, modifier = Modifier.padding(horizontal = 4.dp)); Text("Вышло ${episodes.size} · просмотрено ${episodes.count { Rules.watched(library.history["$id:${it.ordinal}"]) }}", color = TextSecondary, fontSize = 11.sp, modifier = Modifier.padding(horizontal = 4.dp, vertical = 7.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) { OutlinedTextField(query, { query = it }, placeholder = { Text("Номер или название серии", fontSize = 12.sp) }, singleLine = true, modifier = Modifier.weight(1f), shape = RoundedCornerShape(12.dp), textStyle = MaterialTheme.typography.bodyMedium); IconButton(onClick = { descending = !descending }) { Icon(Icons.Rounded.SwapVert, "Порядок серий") } }
-            LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(vertical = 10.dp)) { items(filtered, key = { it.id.ifBlank { it.ordinal.toString() } }) { episode -> EpisodeRow(id, episode, Rules.watched(library.history["$id:${episode.ordinal}"]), library.history["$id:${episode.ordinal}"], seen = Rules.seen(library.history["$id:${episode.ordinal}"]), posterUrl = imageUrl(release?.poster)) { vm.openPlayer(id, episode.ordinal) } } }
+        Column(Modifier.fillMaxWidth().fillMaxHeight(.88f).padding(horizontal = 16.dp)) {
+            Panel(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+                Column(Modifier.fillMaxWidth().padding(16.dp)) {
+                    Text(release?.name?.main ?: "Серии", color = TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text("Вышло ${episodes.size} · просмотрено $watchedCount", color = TextSecondary, fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp))
+                }
+            }
+            Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Panel(Modifier.weight(1f).height(50.dp), shape = CircleShape) {
+                    Row(Modifier.fillMaxSize().padding(horizontal = 18.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Rounded.Search, null, Modifier.size(18.dp), tint = TextDim)
+                        Box(Modifier.weight(1f).padding(start = 10.dp)) {
+                            if (query.isEmpty()) Text("Номер или название серии", color = TextDim, fontSize = 13.sp)
+                            BasicTextField(query, { query = it }, singleLine = true, textStyle = TextStyle(color = TextPrimary, fontSize = 13.sp), cursorBrush = SolidColor(MaterialTheme.colorScheme.primary), modifier = Modifier.fillMaxWidth())
+                        }
+                    }
+                }
+                Panel(Modifier.size(50.dp).pressTap { descending = !descending }, shape = CircleShape) {
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Icon(Icons.Rounded.SwapVert, "Порядок серий", Modifier.size(22.dp), tint = MaterialTheme.colorScheme.primary) }
+                }
+            }
+            LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 24.dp)) {
+                items(filtered, key = { it.id.ifBlank { it.ordinal.toString() } }) { episode ->
+                    val entry = library.history["$id:${episode.ordinal}"]
+                    EpisodeRow(id, episode, Rules.watched(entry), entry, seen = Rules.seen(entry), posterUrl = imageUrl(release?.poster)) { vm.openPlayer(id, episode.ordinal) }
+                }
+            }
         }
     }
 }

@@ -324,18 +324,24 @@ fun ContinueCard(entry: WatchEntry, release: Release, onClick: () -> Unit) {
 
 @Composable
 fun EpisodeRow(releaseId: Int, episode: Episode, watched: Boolean, progress: WatchEntry?, seen: Boolean = watched, posterUrl: String? = null, onClick: () -> Unit) {
-    Surface(onClick = onClick, shape = RoundedCornerShape(13.dp), color = if (progress != null) MaterialTheme.colorScheme.primaryContainer.copy(alpha = .5f) else Color.Transparent, contentColor = TextPrimary, modifier = Modifier.fillMaxWidth()) {
-        Row(Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(70.dp, 47.dp).clip(RoundedCornerShape(9.dp))) {
-                EpisodeArt(releaseId, episode, Modifier.fillMaxSize(), posterUrl = posterUrl)
-                Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = .28f)), contentAlignment = Alignment.Center) { Text(episode.number, fontWeight = FontWeight.Bold, fontSize = 18.sp, color = Color.White) }
-                if (seen) Icon(Icons.Rounded.CheckCircle, null, Modifier.align(Alignment.BottomEnd).padding(3.dp).size(15.dp), MaterialTheme.colorScheme.primary)
+    val fraction = if (watched) 1f else (progress?.progress ?: 0f)
+    Panel(Modifier.fillMaxWidth().padding(vertical = 5.dp, horizontal = 2.dp).pressTap(onClick = onClick)) {
+        Column(Modifier.fillMaxWidth().padding(10.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(78.dp, 52.dp).clip(RoundedCornerShape(14.dp))) {
+                    EpisodeArt(releaseId, episode, Modifier.fillMaxSize(), posterUrl = posterUrl)
+                    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = .28f)), contentAlignment = Alignment.Center) { Text(episode.number, fontWeight = FontWeight.Bold, fontSize = 18.sp, color = Color.White) }
+                    if (seen) Icon(Icons.Rounded.CheckCircle, null, Modifier.align(Alignment.BottomEnd).padding(3.dp).size(15.dp), MaterialTheme.colorScheme.primary)
+                }
+                Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+                    Text(episode.name?.takeIf { it.isNotBlank() } ?: "Серия ${episode.number}", color = TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                    Text(formatTime(episode.duration ?: 0.0) + if (watched) " · просмотрено" else if (seen || progress != null) " · начато${progress?.let { " · ${formatTime(it.time)}" } ?: ""}" else "", color = if (watched) MaterialTheme.colorScheme.primary else TextSecondary, fontSize = 10.sp, modifier = Modifier.padding(top = 5.dp))
+                }
+                Icon(if (seen) Icons.Rounded.CheckCircle else Icons.Rounded.PlayArrow, null, Modifier.size(21.dp), tint = if (seen) MaterialTheme.colorScheme.primary else TextSecondary)
             }
-            Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-                Text(episode.name?.takeIf { it.isNotBlank() } ?: "Серия ${episode.number}", maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                Text(formatTime(episode.duration ?: 0.0) + if (watched) " · просмотрено" else if (seen || progress != null) " · начато${progress?.let { " · ${formatTime(it.time)}" } ?: ""}" else "", color = if (watched) MaterialTheme.colorScheme.primary else TextSecondary, fontSize = 10.sp, modifier = Modifier.padding(top = 5.dp))
+            if (fraction > 0f) Box(Modifier.padding(top = 8.dp).fillMaxWidth().height(3.dp).clip(CircleShape).background(LocalAppPalette.current.surfaceHigh)) {
+                Box(Modifier.fillMaxWidth(fraction).fillMaxHeight().clip(CircleShape).background(MaterialTheme.colorScheme.primary))
             }
-            Icon(if (seen) Icons.Rounded.CheckCircle else Icons.Rounded.PlayArrow, null, Modifier.size(21.dp), tint = if (seen) MaterialTheme.colorScheme.primary else TextSecondary)
         }
     }
 }
