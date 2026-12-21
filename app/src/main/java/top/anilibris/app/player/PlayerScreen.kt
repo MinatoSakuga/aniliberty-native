@@ -14,6 +14,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -27,7 +28,14 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.unit.Dp
+import top.anilibris.app.ui.pressTap
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -70,8 +78,9 @@ import top.anilibris.app.data.*
     var error by remember { mutableStateOf<String?>(null) }
     var controls by remember { mutableStateOf(true) }
     var seeking by remember { mutableStateOf(false) }
-    var qualityMenu by remember { mutableStateOf(false) }
-    var speedMenu by remember { mutableStateOf(false) }
+    var panel by remember { mutableStateOf<String?>(null) }
+    var locked by remember { mutableStateOf(false) }
+    var resizeMode by remember { mutableIntStateOf(androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FIT) }
     var seekFeedback by remember { mutableStateOf<Pair<Int, Long>?>(null) }
     var seekAccum by remember { mutableLongStateOf(0L) }
     var lastSeekAt by remember { mutableLongStateOf(0L) }
@@ -117,17 +126,17 @@ import top.anilibris.app.data.*
     LaunchedEffect(player) { while (true) { delay(250); if (!seeking) position = player.currentPosition.coerceAtLeast(0); if (player.duration > 0) duration = player.duration; if (Rules.shouldSkipOpening(position, request.episode.opening, settings.skipOpening)) { player.seekTo(((request.episode.opening?.stop ?: 0.0) * 1000).toLong()); vm.repo.message("Опенинг пропущен") } } }
     LaunchedEffect(player) { while (true) { delay(10_000); if (player.isPlaying) save() } }
     LaunchedEffect(playing, buffering) { view.keepScreenOn = playing || buffering }
-    LaunchedEffect(controls, playing) { if (controls && playing) { delay(3800); controls = false } }
+    LaunchedEffect(controls, playing, panel) { if (controls && playing && panel == null) { delay(3800); controls = false } }
     LaunchedEffect(seekFeedback) { if (seekFeedback != null) { delay(800); seekFeedback = null; seekAccum = 0L } }
     val close = { save(); vm.closePlayer() }
 
     Box(Modifier.fillMaxSize().background(Color.Black).pointerInput(Unit) {
         detectTapGestures(
             onTap = { controls = !controls },
-            onDoubleTap = { offset -> seekBy(if (offset.x < size.width / 2f) -10_000L else 10_000L) }
+            onDoubleTap = { offset -> if (!locked) seekBy(if (offset.x < size.width / 2f) -10_000L else 10_000L) }
         )
     }) {
-        AndroidView(factory = { PlayerView(context).apply { useController = false; setShutterBackgroundColor(android.graphics.Color.BLACK); resizeMode = androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FIT; this.player = player } }, update = { it.player = player }, modifier = Modifier.fillMaxSize())
+        AndroidView(factory = { PlayerView(context).apply { useController = false; setShutterBackgroundColor(android.graphics.Color.BLACK); resizeMode = androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FIT; this.player = player } }, update = { it.player = player; it.resizeMode = resizeMode }, modifier = Modifier.fillMaxSize())
         if (buffering && error == null) CircularProgressIndicator(Modifier.align(Alignment.Center).size(42.dp), color = AccentText, strokeWidth = 3.dp)
         if (error != null) Column(Modifier.align(Alignment.Center).padding(30.dp), horizontalAlignment = Alignment.CenterHorizontally) { Icon(Icons.Rounded.WifiOff, null, Modifier.size(38.dp), tint = Color.White); Text(error!!, color = Color.White, fontSize = 13.sp, modifier = Modifier.padding(top = 12.dp)); AppButton("Повторить", Modifier.padding(top = 16.dp)) { retry++ } }
 
@@ -154,39 +163,101 @@ import top.anilibris.app.data.*
 
         AnimatedVisibility(visible = controls || !playing, enter = fadeIn(), exit = fadeOut()) {
             Box(Modifier.fillMaxSize()) {
-                Box(Modifier.fillMaxWidth().align(Alignment.TopStart).background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = .8f), Color.Transparent))).padding(horizontal = 12.dp, vertical = 10.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        IconButton(onClick = close) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Закрыть плеер", tint = Color.White) }
-                        Column(Modifier.weight(1f).padding(horizontal = 8.dp)) {
-                            Text(release?.name?.main ?: "AniLibris", color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text("Серия ${request.episode.number}${request.episode.name?.let { " · $it" } ?: ""}", color = Color.White.copy(alpha = .7f), fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (!locked) {
+                    Row(Modifier.fillMaxWidth().align(Alignment.TopStart).background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = .8f), Color.Transparent))).padding(horizontal = 8.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        PlayerBarIcon(Icons.AutoMirrored.Rounded.ArrowBack, "Закрыть плеер", onClick = close)
+                        Column(Modifier.weight(1f).padding(horizontal = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(release?.name?.main ?: "AniLibris", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+                            Text("Серия ${request.episode.number}${request.episode.name?.let { " · $it" } ?: ""}", color = Color.White.copy(alpha = .7f), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
                         }
-                        Box {
-                            TextButton(onClick = { speedMenu = true }) { Text("${speed}x".uppercase(), color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.5.sp) }
-                            DropdownMenu(speedMenu, { speedMenu = false }) { listOf(0.75f, 1f, 1.25f, 1.5f, 2f).forEach { s -> DropdownMenuItem(text = { Text("${s}x${if (s == speed) " ✓" else ""}") }, onClick = { speedMenu = false; speed = s; player.setPlaybackSpeed(s) }) } }
+                        PlayerBarIcon(Icons.AutoMirrored.Rounded.PlaylistPlay, "Список серий") { panel = "episodes" }
+                    }
+                    Row(Modifier.align(Alignment.Center), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(26.dp)) {
+                        PlayerRoundButton(Icons.Rounded.SkipPrevious, "Предыдущая серия", index > 0, 56.dp, 30.dp) { save(); vm.stepEpisode(-1) }
+                        Box(Modifier.size(78.dp).clip(CircleShape).background(Color.Black.copy(alpha = .45f)).pressTap { if (player.isPlaying) player.pause() else player.play() }, contentAlignment = Alignment.Center) {
+                            Icon(if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (playing) "Пауза" else "Играть", Modifier.size(42.dp), tint = Color.White)
                         }
-                        Box {
-                            IconButton(onClick = { qualityMenu = true }) { Row(verticalAlignment = Alignment.CenterVertically) { Text("${quality}p", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold); Icon(Icons.Rounded.ArrowDropDown, null, Modifier.size(16.dp), tint = Color.White) } }
-                            DropdownMenu(qualityMenu, { qualityMenu = false }) { listOf(1080, 720, 480).forEach { q -> val actual = request.episode.url(q) != null; DropdownMenuItem(enabled = actual, text = { Text("${q}p${if (q == quality) " ✓" else ""}") }, onClick = { qualityMenu = false; save(); quality = q }) } }
+                        PlayerRoundButton(Icons.Rounded.SkipNext, "Следующая серия", index < episodes.lastIndex, 56.dp, 30.dp) { save(); vm.stepEpisode(1) }
+                    }
+                    Column(Modifier.fillMaxWidth().align(Alignment.BottomStart).background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = .85f)))).padding(horizontal = 18.dp, vertical = 10.dp)) {
+                        PlayerSeekBar(positionMs = position, durationMs = duration, accent = MaterialTheme.colorScheme.primary, onSeek = { seeking = true; position = it }, onSeekStart = { seeking = true }, onSeekEnd = { player.seekTo(position); seeking = false; save() }, modifier = Modifier.fillMaxWidth())
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("${formatTime(position / 1000.0)} / ${formatTime(duration / 1000.0)}", color = Color.White.copy(alpha = .85f), fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                            Spacer(Modifier.weight(1f))
+                            PlayerBarIcon(Icons.Rounded.Lock, "Заблокировать") { locked = true; controls = true }
+                            PlayerBarIcon(Icons.Rounded.AspectRatio, "Масштаб") {
+                                resizeMode = when (resizeMode) { androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FIT -> androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FILL; androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FILL -> androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_ZOOM; else -> androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FIT }
+                                vm.repo.message(when (resizeMode) { androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FILL -> "Масштаб: растянуть"; androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_ZOOM -> "Масштаб: обрезать"; else -> "Масштаб: по размеру" })
+                            }
+                            PlayerBarIcon(Icons.Rounded.Settings, "Скорость и качество") { panel = "settings" }
                         }
                     }
-                }
-                Row(Modifier.align(Alignment.Center), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(22.dp)) {
-                    IconButton(onClick = { seekBy(-10_000L) }, modifier = Modifier.size(44.dp)) { Icon(Icons.Rounded.Replay10, "Назад 10 секунд", Modifier.size(28.dp), tint = Color.White) }
-                    IconButton(onClick = { save(); vm.stepEpisode(-1) }, enabled = index > 0, modifier = Modifier.size(44.dp)) { Icon(Icons.Rounded.SkipPrevious, "Предыдущая серия", Modifier.size(30.dp), tint = if (index > 0) Color.White else Color.White.copy(alpha = .25f)) }
-                    Surface(onClick = { if (player.isPlaying) player.pause() else player.play() }, shape = CircleShape, color = Color.Black.copy(alpha = .45f), modifier = Modifier.size(66.dp)) { Box(contentAlignment = Alignment.Center) { Icon(if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, null, Modifier.size(38.dp), tint = Color.White) } }
-                    IconButton(onClick = { save(); vm.stepEpisode(1) }, enabled = index < episodes.lastIndex, modifier = Modifier.size(44.dp)) { Icon(Icons.Rounded.SkipNext, "Следующая серия", Modifier.size(30.dp), tint = if (index < episodes.lastIndex) Color.White else Color.White.copy(alpha = .25f)) }
-                    IconButton(onClick = { seekBy(10_000L) }, modifier = Modifier.size(44.dp)) { Icon(Icons.Rounded.Forward10, "Вперёд 10 секунд", Modifier.size(28.dp), tint = Color.White) }
-                }
-                Column(Modifier.fillMaxWidth().align(Alignment.BottomStart).background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = .85f)))).padding(horizontal = 18.dp, vertical = 10.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(formatTime(position / 1000.0), color = Color.White.copy(alpha = .8f), fontSize = 10.sp, modifier = Modifier.width(48.dp))
-                        PlayerSeekBar(positionMs = position, durationMs = duration, accent = MaterialTheme.colorScheme.primary, onSeek = { seeking = true; position = it }, onSeekStart = { seeking = true }, onSeekEnd = { player.seekTo(position); seeking = false; save() }, modifier = Modifier.weight(1f))
-                        Text(formatTime(duration / 1000.0), color = Color.White.copy(alpha = .8f), fontSize = 10.sp, modifier = Modifier.width(48.dp))
+                } else {
+                    Box(Modifier.align(Alignment.BottomEnd).padding(end = 12.dp, bottom = 16.dp)) {
+                        PlayerBarIcon(Icons.Rounded.LockOpen, "Разблокировать") { locked = false; controls = true }
                     }
                 }
             }
         }
+
+        if (panel != null && !locked) {
+            Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = .4f)).pressTap(scale = 1f) { panel = null })
+            if (panel == "settings") {
+                Column(Modifier.align(Alignment.Center).width(320.dp).clip(RoundedCornerShape(22.dp)).background(Color(0xF2191A1F)).pointerInput(Unit) { detectTapGestures { } }.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("Скорость", color = Color.White.copy(alpha = .6f), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        listOf(0.75f, 1f, 1.25f, 1.5f, 2f).forEach { sp ->
+                            PlayerCapsule("${sp}x", sp == speed, Modifier.weight(1f)) { speed = sp; player.setPlaybackSpeed(sp) }
+                        }
+                    }
+                    Text("Качество", color = Color.White.copy(alpha = .6f), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 6.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        listOf(1080, 720, 480).forEach { q ->
+                            PlayerCapsule("${q}p", q == quality, Modifier.weight(1f), enabled = request.episode.url(q) != null) { save(); quality = q }
+                        }
+                    }
+                }
+            }
+            if (panel == "episodes") {
+                Column(Modifier.align(Alignment.CenterEnd).padding(end = 12.dp, top = 64.dp, bottom = 64.dp).width(300.dp).fillMaxHeight().clip(RoundedCornerShape(22.dp)).background(Color(0xF2191A1F)).pointerInput(Unit) { detectTapGestures { } }.padding(vertical = 14.dp)) {
+                    Text("Серии", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp, modifier = Modifier.padding(horizontal = 18.dp))
+                    LazyColumn(Modifier.fillMaxSize().padding(top = 8.dp)) {
+                        items(episodes, key = { it.ordinal }) { ep ->
+                            val current = ep.ordinal == request.episode.ordinal
+                            Row(Modifier.fillMaxWidth().pressTap { panel = null; vm.openPlayer(request.releaseId, ep.ordinal) }.padding(horizontal = 18.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f)) {
+                                    Text("Серия ${ep.number}", color = if (current) AccentText else Color.White, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                                    ep.name?.let { Text(it, color = Color.White.copy(alpha = .6f), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                                }
+                                if (current) Icon(Icons.Rounded.PlayArrow, null, tint = AccentText)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PlayerRoundButton(icon: ImageVector, desc: String, enabled: Boolean, size: Dp, iconSize: Dp, onClick: () -> Unit) {
+    Box(Modifier.size(size).clip(CircleShape).background(Color.Black.copy(alpha = .45f)).then(if (enabled) Modifier.pressTap(onClick = onClick) else Modifier), contentAlignment = Alignment.Center) {
+        Icon(icon, desc, Modifier.size(iconSize), tint = if (enabled) Color.White else Color.White.copy(alpha = .3f))
+    }
+}
+
+@Composable
+private fun PlayerBarIcon(icon: ImageVector, desc: String, onClick: () -> Unit) {
+    Box(Modifier.size(42.dp).pressTap(onClick = onClick), contentAlignment = Alignment.Center) {
+        Icon(icon, desc, Modifier.size(22.dp), tint = Color.White)
+    }
+}
+
+@Composable
+private fun PlayerCapsule(label: String, selected: Boolean, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
+    val fg = when { selected -> MaterialTheme.colorScheme.onPrimary; enabled -> Color.White; else -> Color.White.copy(alpha = .3f) }
+    Box(modifier.height(36.dp).clip(CircleShape).background(if (selected) MaterialTheme.colorScheme.primary else Color.White.copy(alpha = .08f)).then(if (enabled) Modifier.pressTap(onClick = onClick) else Modifier), contentAlignment = Alignment.Center) {
+        Text(label, color = fg, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
     }
 }
 
