@@ -4,6 +4,7 @@ import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -129,9 +130,20 @@ import top.anilibris.app.data.*
             }
         }
         item {
+            var showDownloads by remember { mutableStateOf(false) }
             Panel(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 8.dp)) {
                 Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
-                    SectionHeading("Серии", "Все ${episodes.size}") { vm.openEpisodes(id) }
+                    Row(Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text("Серии", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                        Box(Modifier.size(34.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary.copy(alpha = .12f)).pressTap { showDownloads = true }, contentAlignment = Alignment.Center) {
+                            Icon(Icons.Rounded.Download, "Скачать серии", Modifier.size(18.dp), tint = AccentText)
+                        }
+                        TextButton(onClick = { vm.openEpisodes(id) }, contentPadding = PaddingValues(horizontal = 4.dp)) {
+                            Text("ВСЕ ${episodes.size}", fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.5.sp, color = AccentText)
+                            Icon(Icons.Rounded.ChevronRight, null, Modifier.size(15.dp))
+                        }
+                    }
+                    if (showDownloads) DownloadSheet(vm, id) { showDownloads = false }
                     if (episodes.isEmpty()) Text("Список серий загружается…", color = TextSecondary, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
                     episodes.take(6).forEach { episode ->
                         EpisodeRow(id, episode, vm.repo.isWatched(id, episode.ordinal), vm.repo.entry(id, episode.ordinal), seen = vm.repo.isSeen(id, episode.ordinal), posterUrl = imageUrl(release.poster)) { vm.openPlayer(id, episode.ordinal) }

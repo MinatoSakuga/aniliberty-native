@@ -1,0 +1,156 @@
+package top.anilibris.app.download
+
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+import androidx.media3.common.MimeTypes
+import androidx.media3.database.DatabaseProvider
+import androidx.media3.database.StandaloneDatabaseProvider
+import androidx.media3.datasource.DataSource
+import androidx.media3.datasource.DefaultHttpDataSource
+import androidx.media3.datasource.cache.CacheDataSource
+import androidx.media3.datasource.cache.NoOpCacheEvictor
+import androidx.media3.datasource.cache.SimpleCache
+import androidx.media3.exoplayer.offline.Download
+import androidx.media3.exoplayer.offline.DownloadManager
+import androidx.media3.exoplayer.offline.DownloadRequest
+import androidx.media3.exoplayer.offline.DownloadService
+import androidx.media3.exoplayer.scheduler.Requirements
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import top.anilibris.app.MainActivity
+import top.anilibris.app.R
+import java.io.File
+import java.util.concurrent.Executors
+import kotlin.math.roundToInt
+
+data class DownloadInfo(val state: Int, val percent: Float)
+
+/** Загрузки серий: одна очередь, серии качаются по одной, один общий прогресс в уведомлении. */
+object Downloads {
+    const val CHANNEL_ID = "downloads"
+    const val FOREGROUND_ID = 4242
+    const val SUMMARY_ID = 4243
+    private const val USER_AGENT = "AniLibrisNative/2.4.21 (Android)"
+
+    private lateinit var appContext: Context
+    private lateinit var cache: SimpleCache
+    private lateinit var upstream: DataSource.Factory
+    private lateinit var downloadManager: DownloadManager
+    private val batchIds = linkedSetOf<String>()
+    private val _state = MutableStateFlow<Map<String, DownloadInfo>>(emptyMap())
+    val state: StateFlow<Map<String, DownloadInfo>> = _state.asStateFlow()
+
+    fun key(releaseId: Int, ordinal: Double) = "$releaseId:$ordinal"
+
+    fun init(context: Context) {
+        if (::downloadManager.isInitialized) return
+        appContext = context.applicationContext
+        ensureChannel(appContext)
+        val database: DatabaseProvider = StandaloneDatabaseProvider(appContext)
+        cache = SimpleCache(File(appContext.filesDir, "downloads"), NoOpCacheEvictor(), database)
+        upstream = DefaultHttpDataSource.Factory().setUserAgent(USER_AGENT).setConnectTimeoutMs(20_000).setReadTimeoutMs(30_000).setAllowCrossProtocolRedirects(true)
+        downloadManager = DownloadManager(appContext, database, cache, upstream, Executors.newFixedThreadPool(2))
+        downloadManager.setMaxParallelDownloads(1)
+        downloadManager.setRequirements(Requirements(Requirements.NETWORK))
+        downloadManager.addListener(object : DownloadManager.Listener {
+            override fun onInitialized(downloadManager: DownloadManager) = publish()
+            override fun onDownloadChanged(downloadManager: DownloadManager, download: Download, finalException: Exception?) {
+                publish()
+                finishBatchIfDone()
+            }
+            override fun onDownloadRemoved(downloadManager: DownloadManager, download: Download) = publish()
+        })
+        publish()
+    }
+
+    fun manager(): DownloadManager = downloadManager
+
+    /** Источник для плеера: читает уже скачанные куски и ничего нового не пишет. */
+    fun playbackDataSource(): CacheDataSource.Factory = CacheDataSource.Factory()
+        .setCache(cache)
+        .setUpstreamDataSourceFactory(upstream)
+        .setCacheWriteDataSinkFactory(null)
+        .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
+
+    fun enqueue(releaseId: Int, ordinal: Double, url: String) {
+        val id = key(releaseId, ordinal)
+        val existing = downloadManager.currentDownloads.firstOrNull { it.request.id == id }?.state
+        if (existing == Download.STATE_COMPLETED || existing == Download.STATE_QUEUED || existing == Download.STATE_DOWNLOADING) return
+        if (!isBatchActive()) batchIds.clear()
+        batchIds.add(id)
+        val request = DownloadRequest.Builder(id, Uri.parse(url)).setMimeType(MimeTypes.APPLICATION_M3U8).build()
+        DownloadService.sendAddDownload(appContext, AniDownloadService::class.java, request, /* foreground = */ true)
+    }
+
+    fun remove(releaseId: Int, ordinal: Double) {
+        DownloadService.sendRemoveDownload(appContext, AniDownloadService::class.java, key(releaseId, ordinal), false)
+    }
+
+    private fun publish() {
+        _state.value = downloadManager.currentDownloads.associate { it.request.id to DownloadInfo(it.state, it.percentDownloaded.coerceAtLeast(0f)) }
+    }
+
+    private fun isBatchActive(): Boolean = downloadManager.currentDownloads.any {
+        it.state == Download.STATE_QUEUED || it.state == Download.STATE_DOWNLOADING || it.state == Download.STATE_STOPPED
+    }
+
+    private fun finishBatchIfDone() {
+        if (batchIds.isEmpty() || isBatchActive()) return
+        val all = downloadManager.currentDownloads
+        val done = batchIds.count { id -> all.any { it.request.id == id && it.state == Download.STATE_COMPLETED } }
+        val failed = batchIds.count { id -> all.any { it.request.id == id && it.state == Download.STATE_FAILED } }
+        val total = batchIds.size
+        batchIds.clear()
+        val text = if (failed == 0) "Скачано серий: $done из $total" else "Скачано $done из $total · не удалось: $failed"
+        val notification = NotificationCompat.Builder(appContext, CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle("Загрузка завершена")
+            .setContentText(text)
+            .setContentIntent(openAppIntent())
+            .setAutoCancel(true)
+            .build()
+        try { NotificationManagerCompat.from(appContext).notify(SUMMARY_ID, notification) } catch (_: SecurityException) { }
+    }
+
+    /** Одно уведомление на всю очередь: «Серия 2 · 2 из 3» и общая полоска. */
+    fun foregroundNotification(downloads: List<Download>): Notification {
+        val current = downloads.firstOrNull { it.state == Download.STATE_DOWNLOADING } ?: downloads.firstOrNull { it.state == Download.STATE_QUEUED }
+        val total = batchIds.size.coerceAtLeast(1)
+        val done = batchIds.count { id -> downloads.any { it.request.id == id && it.state == Download.STATE_COMPLETED } }
+        val index = (done + 1).coerceAtMost(total)
+        val currentFraction = (current?.percentDownloaded ?: 0f).coerceIn(0f, 100f) / 100f
+        val overall = ((done + currentFraction) / total * 100f).roundToInt().coerceIn(0, 100)
+        val text = if (current == null) "Ожидание сети · $done из $total" else "Серия ${current.request.id.substringAfter(':')} · $index из $total · $overall%"
+        return NotificationCompat.Builder(appContext, CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle("Скачивание серий")
+            .setContentText(text)
+            .setContentIntent(openAppIntent())
+            .setProgress(100, overall, current == null)
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setSilent(true)
+            .setCategory(NotificationCompat.CATEGORY_PROGRESS)
+            .build()
+    }
+
+    private fun openAppIntent(): PendingIntent = PendingIntent.getActivity(
+        appContext, 0, Intent(appContext, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+    )
+
+    private fun ensureChannel(context: Context) {
+        val manager = context.getSystemService(NotificationManager::class.java)
+        if (manager.getNotificationChannel(CHANNEL_ID) == null) {
+            manager.createNotificationChannel(NotificationChannel(CHANNEL_ID, "Загрузки серий", NotificationManager.IMPORTANCE_LOW).apply { setShowBadge(false) })
+        }
+    }
+}

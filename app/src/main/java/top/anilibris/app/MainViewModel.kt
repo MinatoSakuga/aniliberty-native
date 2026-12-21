@@ -123,6 +123,18 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         if (ordinal != null) openPlayer(id, ordinal)
         else viewModelScope.launch { runCatching { repo.ensureDetail(id, true) }.onSuccess { detail -> Rules.releasedEpisodes(detail).firstOrNull()?.let { openPlayer(id, it.ordinal) } }.onFailure { repo.message("Не удалось загрузить серии") } }
     }
+    fun startDownloads(releaseId: Int, ordinals: List<Double>, quality: Int) {
+        viewModelScope.launch {
+            var failed = 0
+            ordinals.forEach { ordinal ->
+                runCatching { repo.playable(releaseId, ordinal) }
+                    .onSuccess { request -> val url = request.episode.url(quality); if (url == null) failed++ else top.anilibris.app.download.Downloads.enqueue(releaseId, ordinal, url) }
+                    .onFailure { failed++ }
+            }
+            if (failed > 0) repo.message("Не удалось поставить в очередь серий: $failed")
+        }
+    }
+    fun removeDownload(releaseId: Int, ordinal: Double) = top.anilibris.app.download.Downloads.remove(releaseId, ordinal)
     fun closePlayer() { playerJob?.cancel(); _player.value = null; viewModelScope.launch { repo.flushProgress() } }
     fun stepEpisode(direction: Int) {
         val current = _player.value ?: return; val episodes = repo.episodes(current.releaseId); val index = episodes.indexOfFirst { it.ordinal == current.episode.ordinal }; val next = episodes.getOrNull(index + direction) ?: return

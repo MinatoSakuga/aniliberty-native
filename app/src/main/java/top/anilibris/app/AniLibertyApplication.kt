@@ -6,6 +6,7 @@ import top.anilibris.app.data.AniLibrisApi
 import top.anilibris.app.data.LocalStore
 import top.anilibris.app.data.Network
 import top.anilibris.app.data.Repository
+import top.anilibris.app.download.Downloads
 import top.anilibris.app.notifications.EpisodeNotifications
 
 class AppContainer(context: Context) {
@@ -18,5 +19,6 @@ class AniLibrisApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         EpisodeNotifications.ensureChannel(this)
+        Downloads.init(this)
     }
 }
