@@ -34,7 +34,23 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     // Открытая страница тайтла запоминается для каждой вкладки: вернулись — там же, где были.
     private val tabDetails = mutableMapOf<Screen, Int>()
     val canBack get() = _detailId.value != null || _screen.value !in listOf(Screen.CATALOG, Screen.LIBRARY, Screen.SCHEDULE, Screen.SETTINGS)
-    init { repository.start() }
+    private val _offline = MutableStateFlow(!hasInternet())
+    /** Нет интернета: приложение показывает только скачанные тайтлы. */
+    val offline = _offline.asStateFlow()
+    private fun hasInternet(): Boolean {
+        val cm = getApplication<Application>().getSystemService(android.net.ConnectivityManager::class.java) ?: return true
+        return cm.getNetworkCapabilities(cm.activeNetwork)?.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET) == true
+    }
+    init {
+        repository.start()
+        val cm = getApplication<Application>().getSystemService(android.net.ConnectivityManager::class.java)
+        cm?.registerDefaultNetworkCallback(object : android.net.ConnectivityManager.NetworkCallback() {
+            override fun onCapabilitiesChanged(network: android.net.Network, caps: android.net.NetworkCapabilities) {
+                _offline.value = !caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET)
+            }
+            override fun onLost(network: android.net.Network) { _offline.value = !hasInternet() }
+        })
+    }
     private fun tabOf(s: Screen): Screen = when (s) { Screen.SEARCH -> lastTab; Screen.HISTORY -> Screen.SETTINGS; else -> s }
     /** Переключение вкладки нижней панели. Тап по активной вкладке — возврат к её корню. */
     fun switchTab(target: Screen) {
@@ -128,11 +144,30 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             var failed = 0
             ordinals.forEach { ordinal ->
                 runCatching { repo.playable(releaseId, ordinal) }
-                    .onSuccess { request -> val url = request.episode.url(quality); if (url == null) failed++ else top.anilibris.app.download.Downloads.enqueue(releaseId, ordinal, url) }
+                    .onSuccess { request ->
+                        val url = request.episode.url(quality)
+                        if (url == null) failed++ else {
+                            // Качество берём реально выбранное (url() может откатиться на другое).
+                            val actual = listOf(720 to request.episode.hls720, 1080 to request.episode.hls1080, 480 to request.episode.hls480)
+                                .firstOrNull { it.second == url }?.first ?: quality
+                            top.anilibris.app.download.OfflineStore.record(getApplication(), releaseId, repo.release(releaseId), top.anilibris.app.download.OfflineEpisode(request.episode, actual, url))
+                            top.anilibris.app.download.Downloads.enqueue(releaseId, ordinal, url)
+                        }
+                    }
                     .onFailure { failed++ }
             }
             if (failed > 0) repo.message("Не удалось поставить в очередь серий: $failed")
         }
+    }
+    /** Открыть скачанную серию без сети: играем локальную копию из кэша загрузок. */
+    fun openOfflinePlayer(releaseId: Int, ordinal: Double) {
+        val saved = top.anilibris.app.download.OfflineStore.load(getApplication(), releaseId)?.episodes?.firstOrNull { it.episode.ordinal == ordinal } ?: return
+        // Оставляем только скачанное качество, чтобы плеер взял именно его.
+        val base = saved.episode.copy(hls480 = null, hls720 = null, hls1080 = null)
+        val episode = when (saved.quality) { 1080 -> base.copy(hls1080 = saved.url); 480 -> base.copy(hls480 = saved.url); else -> base.copy(hls720 = saved.url) }
+        val progress = repo.entry(releaseId, ordinal)
+        val resume = if (progress != null && !Rules.watched(progress)) (progress.time * 1000).toLong() else 0L
+        _player.value = PlayerRequest(releaseId, episode, resume)
     }
     fun removeDownload(releaseId: Int, ordinal: Double) = top.anilibris.app.download.Downloads.remove(releaseId, ordinal)
     fun closePlayer() { playerJob?.cancel(); _player.value = null; viewModelScope.launch { repo.flushProgress() } }

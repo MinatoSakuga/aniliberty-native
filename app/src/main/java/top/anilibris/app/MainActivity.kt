@@ -104,16 +104,17 @@ private fun AppRoot(vm: MainViewModel, incoming: MutableStateFlow<Int?>) {
     val localProfile by vm.repo.store.localProfile.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val hazeState = remember { HazeState() }
-    val showBottomBar = player == null
+    val offline by vm.offline.collectAsStateWithLifecycle()
+    val showBottomBar = player == null && !offline
     var gateSkipped by rememberSaveable { mutableStateOf(false) }
     val entered = auth.profile != null || gateSkipped
     var splashDone by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(Unit) { delay(1050); splashDone = true }
-    val splashVisible = !auth.ready || !splashDone
+    val splashVisible = (!auth.ready && !offline) || !splashDone
 
     LaunchedEffect(Unit) { vm.repo.messages.collect { snackbar.showSnackbar(it) } }
     LaunchedEffect(Unit) { incoming.collect { id -> if (id != null) { gateSkipped = true; vm.openReleaseExtra(id); incoming.value = null } } }
-    BackHandler(enabled = player != null || vm.canBack || account) { if (player != null) vm.closePlayer() else if (account) vm.dismissAccount() else vm.back() }
+    BackHandler(enabled = player != null || (!offline && (vm.canBack || account))) { if (player != null) vm.closePlayer() else if (account) vm.dismissAccount() else vm.back() }
 
     Box(Modifier.fillMaxSize().background(Bg)) {
         // Вкладки — источник размытия для нижней панели: прямой дочерний Box, без обёрток.
@@ -144,11 +145,19 @@ private fun AppRoot(vm: MainViewModel, incoming: MutableStateFlow<Int?>) {
 
         // Релиз поверх вкладок: непрозрачная страница выезжает сбоку — стек iOS.
         AnimatedVisibility(
-            visible = detail != null,
+            visible = detail != null && !offline,
             enter = slideInHorizontally(mtween(430, easing = IosEasing)) { it },
             exit = slideOutHorizontally(mtween(410, easing = IosEasing)) { it },
             modifier = Modifier.fillMaxSize()
         ) { detail?.let { Box(Modifier.fillMaxSize().background(Bg).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))) { DetailScreen(vm, it) } } }
+
+        // Офлайн-режим: без сети только скачанные тайтлы, поверх вкладок и нижней панели.
+        AnimatedVisibility(
+            visible = offline,
+            enter = fadeIn(mtween(320)) + slideInVertically(mtween(380, easing = IosEasing)) { it / 10 },
+            exit = fadeOut(mtween(260)),
+            modifier = Modifier.fillMaxSize()
+        ) { Box(Modifier.fillMaxSize().background(Bg).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))) { OfflineShell(vm) } }
 
         // Нижняя плавно уезжает при открытии релиза/плеера.
         AnimatedVisibility(
@@ -160,8 +169,8 @@ private fun AppRoot(vm: MainViewModel, incoming: MutableStateFlow<Int?>) {
 
         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = if (showBottomBar) 120.dp else 24.dp)) { data -> Snackbar(snackbarData = data, containerColor = SurfaceHigh, contentColor = TextPrimary, actionColor = MaterialTheme.colorScheme.primary) }
 
-        if (login) LoginSheet(vm)
-        episodes?.let { EpisodesSheet(vm, it) }
+        if (login && !offline) LoginSheet(vm)
+        episodes?.takeIf { !offline }?.let { EpisodesSheet(vm, it) }
         collection?.let { CollectionSheet(vm, it) }
         if (filters) FilterSheet(vm)
         if (loading) Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = .55f)), contentAlignment = Alignment.Center) {
@@ -178,7 +187,7 @@ private fun AppRoot(vm: MainViewModel, incoming: MutableStateFlow<Int?>) {
 
         // Экран входа — только если нет сохранённого входа; сплэш его скрывает.
         AnimatedVisibility(
-            visible = !entered && !splashVisible,
+            visible = !entered && !splashVisible && !offline,
             enter = fadeIn(mtween(420)) + slideInVertically(mtween(460, easing = IosEasing)) { it / 14 } + scaleIn(initialScale = .97f, animationSpec = mtween(460, easing = IosEasing)),
             exit = fadeOut(mtween(340)) + scaleOut(targetScale = 1.02f, animationSpec = mtween(400, easing = IosEasing)),
             modifier = Modifier.fillMaxSize()
