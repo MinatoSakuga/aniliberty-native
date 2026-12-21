@@ -33,6 +33,8 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.draw.shadow
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.border
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -159,9 +161,17 @@ private fun Modifier.pressScale(interaction: MutableInteractionSource, factor: F
 
 @Composable
 fun AppChip(text: String, selected: Boolean = false, modifier: Modifier = Modifier, onClick: () -> Unit = {}) {
-    val interaction = remember { MutableInteractionSource() }
-    Surface(onClick = onClick, shape = FlatShape, color = if (selected) MaterialTheme.colorScheme.primary else SurfaceHigh, contentColor = if (selected) MaterialTheme.colorScheme.onPrimary else TextSecondary, modifier = modifier.pressScale(interaction, 0.94f), interactionSource = interaction) {
-        Text(text.uppercase(), fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.5.sp, modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp))
+    // Чип — маленькая скруглённая панелька: акцент, когда выбран; иначе белая с мягкой тенью.
+    val shape = RoundedCornerShape(16.dp)
+    Box(
+        modifier
+            .shadow(if (selected) 6.dp else 10.dp, shape, clip = false, ambientColor = Color.Black.copy(alpha = .26f), spotColor = Color.Black.copy(alpha = .34f))
+            .clip(shape)
+            .background(if (selected) MaterialTheme.colorScheme.primary else LocalAppPalette.current.surface)
+            .pressTap(onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(text.uppercase(), color = if (selected) MaterialTheme.colorScheme.onPrimary else TextSecondary, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.5.sp, modifier = Modifier.padding(horizontal = 13.dp, vertical = 9.dp))
     }
 }
 
@@ -391,3 +401,20 @@ fun <T> PanelSegments(options: List<Pair<T, String>>, selected: T, onSelect: (T)
         }
     }
 }
+
+/** Ползунок в стиле панелек: капсула, белый шарик скользит с пружиной. */
+@Composable fun PanelSwitch(checked: Boolean) {
+    val track by animateColorAsState(if (checked) MaterialTheme.colorScheme.primary else SurfaceHigh, mtween(260), label = "track")
+    val thumbX by animateDpAsState(if (checked) 22.dp else 3.dp, mspring(dampingRatio = .72f, stiffness = 520f), label = "thumb")
+    Box(
+        Modifier.size(width = 50.dp, height = 28.dp).clip(CircleShape).background(track)
+            .then(if (checked) Modifier else Modifier.border(1.dp, TextDim.copy(alpha = .28f), CircleShape))
+    ) {
+        Box(
+            Modifier.offset(x = thumbX, y = 3.dp).size(22.dp)
+                .shadow(4.dp, CircleShape, clip = false, ambientColor = Color.Black.copy(alpha = .34f), spotColor = Color.Black.copy(alpha = .42f))
+                .clip(CircleShape).background(Color.White)
+        )
+    }
+}
+

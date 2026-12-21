@@ -1,6 +1,7 @@
 package top.anilibris.app.ui
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -38,8 +39,8 @@ import top.anilibris.app.data.*
             }
         }
         if (state.query.isBlank()) LazyColumn(contentPadding = PaddingValues(bottom = 120.dp)) {
-            if (library.searches.isNotEmpty()) { item { SectionHeading("Недавно искали") }; items(library.searches) { query -> AppChip(query, onClick = { vm.repo.search(query) }, modifier = Modifier.padding(bottom = 6.dp)) } }
-            item { SectionHeading("Попробуй найти"); Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) { listOf("Фрирен", "Киберпанк", "Хоримия").forEach { query -> AppChip(query, onClick = { vm.repo.search(query) }) } } }
+            if (library.searches.isNotEmpty()) item { SuggestPanel("Недавно искали", library.searches) { query -> vm.repo.search(query) } }
+            item { SuggestPanel("Попробуй найти", listOf("Фрирен", "Киберпанк", "Хоримия")) { query -> vm.repo.search(query) } }
             item { SectionHeading("Сейчас выбирают") }; items(vm.repo.home.value.popular.take(6)) { id -> releases[id]?.let { SearchRow(it, Rules.releasedEpisodes(details[id]).size, { vm.repo.rememberSearch(); vm.openDetail(id) }, { vm.openEpisodes(id) }) } }
         } else LazyColumn(Modifier.padding(top = 6.dp), contentPadding = PaddingValues(bottom = 120.dp)) {
             item { Row(Modifier.padding(bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) { Text(if (state.remote) "Найдено: ${state.ids.size}" else "В сохранённом каталоге: ${state.ids.size}", color = TextSecondary, fontSize = 11.sp); if (state.loading) { Spacer(Modifier.width(10.dp)); CircularProgressIndicator(Modifier.size(13.dp), strokeWidth = 1.5.dp) } } }
@@ -50,3 +51,16 @@ import top.anilibris.app.data.*
     }
 }
 @Composable private fun SearchRow(release: Release, count: Int, open: () -> Unit, episodes: () -> Unit) { Surface(onClick = open, color = androidx.compose.ui.graphics.Color.Transparent, contentColor = TextPrimary, modifier = Modifier.fillMaxWidth()) { Row(Modifier.padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) { PosterArt(release, Modifier.size(78.dp, 109.dp).clip(RoundedCornerShape(10.dp))); Column(Modifier.weight(1f).padding(start = 13.dp)) { Row(verticalAlignment = Alignment.CenterVertically) { Text(release.name.main, fontSize = 13.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, modifier = Modifier.weight(1f, fill = false), maxLines = 2); if (release.ageRating.adult) SmallBadge("18+", Modifier.padding(start = 7.dp), MaterialTheme.colorScheme.primary) }; Text("${release.year ?: "—"} · ${release.type?.description ?: "TV"}", color = TextSecondary, fontSize = 10.sp, modifier = Modifier.padding(top = 5.dp)); TextButton(onClick = episodes, contentPadding = PaddingValues(0.dp), modifier = Modifier.height(29.dp)) { Icon(Icons.Rounded.VideoLibrary, null, Modifier.size(13.dp)); Text((if (count > 0) "  Все $count серии" else "  Серии").uppercase(), fontSize = 10.sp, fontWeight = FontWeight.Bold) } }; Icon(Icons.Rounded.ChevronRight, null, Modifier.size(18.dp), tint = TextDim) } } }
+
+/** Подсказки в панельке: заголовок и скруглённые чипы внутри. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable private fun SuggestPanel(title: String, queries: List<String>, onPick: (String) -> Unit) {
+    Panel(Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 4.dp)) {
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
+            Text(title, style = MaterialTheme.typography.titleMedium)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 10.dp)) {
+                queries.forEach { q -> AppChip(q, onClick = { onPick(q) }) }
+            }
+        }
+    }
+}

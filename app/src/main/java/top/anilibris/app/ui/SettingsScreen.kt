@@ -130,22 +130,6 @@ import top.anilibris.app.MainViewModel
     }
 }
 
-/** Ползунок в стиле панелек: капсула, белый шарик скользит с пружиной. */
-@Composable private fun PanelSwitch(checked: Boolean) {
-    val track by animateColorAsState(if (checked) MaterialTheme.colorScheme.primary else SurfaceHigh, mtween(260), label = "track")
-    val thumbX by animateDpAsState(if (checked) 22.dp else 3.dp, mspring(dampingRatio = .72f, stiffness = 520f), label = "thumb")
-    Box(
-        Modifier.size(width = 50.dp, height = 28.dp).clip(CircleShape).background(track)
-            .then(if (checked) Modifier else Modifier.border(1.dp, TextDim.copy(alpha = .28f), CircleShape))
-    ) {
-        Box(
-            Modifier.offset(x = thumbX, y = 3.dp).size(22.dp)
-                .shadow(4.dp, CircleShape, clip = false, ambientColor = Color.Black.copy(alpha = .34f), spotColor = Color.Black.copy(alpha = .42f))
-                .clip(CircleShape).background(Color.White)
-        )
-    }
-}
-
 @Composable private fun SettingsAction(title: String, icon: ImageVector, action: () -> Unit) {
     Panel(Modifier.fillMaxWidth().padding(bottom = 8.dp).pressTap(onClick = action)) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {

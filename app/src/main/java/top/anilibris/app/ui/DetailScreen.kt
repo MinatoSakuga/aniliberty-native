@@ -57,7 +57,7 @@ import top.anilibris.app.data.*
             }
         }
         item {
-            Panel(Modifier.padding(horizontal = 16.dp).padding(bottom = 8.dp)) {
+            Panel(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 8.dp)) {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                     Button(onClick = { vm.openEpisodes(id) }, modifier = Modifier.weight(1f).height(46.dp), shape = RoundedCornerShape(13.dp), contentPadding = PaddingValues(horizontal = 8.dp)) { Icon(Icons.Rounded.PlayArrow, null, Modifier.size(18.dp)); Text("СМОТРЕТЬ", fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.7.sp, maxLines = 1, softWrap = false, modifier = Modifier.padding(start = 5.dp)) }
@@ -72,7 +72,7 @@ import top.anilibris.app.data.*
         item {
             val description = release.description?.takeIf { it.isNotBlank() } ?: "Описание появится после загрузки данных."
             var expanded by remember(id) { mutableStateOf(false) }
-            Panel(Modifier.padding(horizontal = 16.dp).padding(bottom = 8.dp)) {
+            Panel(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 8.dp)) {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                 Text(description, color = TextSecondary, fontSize = 12.sp, lineHeight = 20.sp, maxLines = if (expanded) Int.MAX_VALUE else 5, overflow = TextOverflow.Ellipsis)
                 if (description.length > 220) TextButton(onClick = { expanded = !expanded }, contentPadding = PaddingValues(0.dp)) { Text((if (expanded) "Свернуть" else "Читать полностью").uppercase(), fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.5.sp) }
@@ -80,7 +80,7 @@ import top.anilibris.app.data.*
             }
         }
         if (voice.isNotEmpty()) item {
-            Panel(Modifier.padding(horizontal = 16.dp).padding(bottom = 8.dp)) {
+            Panel(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 8.dp)) {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                 Text("Озвучка", color = TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 6.dp)) {
@@ -90,7 +90,7 @@ import top.anilibris.app.data.*
             }
         }
         if (release.genres.isNotEmpty()) item {
-            Panel(Modifier.padding(horizontal = 16.dp).padding(bottom = 8.dp)) {
+            Panel(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 8.dp)) {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                 Text("Жанры", color = TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 6.dp)) {
@@ -129,7 +129,7 @@ import top.anilibris.app.data.*
             }
         }
         item {
-            Panel(Modifier.padding(horizontal = 16.dp).padding(bottom = 8.dp)) {
+            Panel(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 8.dp)) {
                 Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
                     SectionHeading("Серии", "Все ${episodes.size}") { vm.openEpisodes(id) }
                     if (episodes.isEmpty()) Text("Список серий загружается…", color = TextSecondary, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
@@ -140,7 +140,7 @@ import top.anilibris.app.data.*
             }
         }
         item {
-            Panel(Modifier.padding(horizontal = 16.dp).padding(bottom = 8.dp)) {
+            Panel(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 8.dp)) {
                 Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
                     InfoLine("Статус", if (release.ongoing) "Онгоинг" else "Завершён")
                     InfoLine("Вышло серий", episodes.size.toString())
