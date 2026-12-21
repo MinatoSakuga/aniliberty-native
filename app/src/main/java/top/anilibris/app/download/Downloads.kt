@@ -50,6 +50,9 @@ object Downloads {
     private lateinit var upstream: DataSource.Factory
     private lateinit var downloadManager: DownloadManager
     private val batchIds = linkedSetOf<String>()
+    // Серии, которые отправили в сервис, но он ещё не показал их в списке загрузок.
+    private val pendingAdds = linkedMapOf<String, Long>()
+    private var batchOpen = false
     private val errors = mutableMapOf<String, String>()
     private val _state = MutableStateFlow<Map<String, DownloadInfo>>(emptyMap())
     val state: StateFlow<Map<String, DownloadInfo>> = _state.asStateFlow()
@@ -78,7 +81,7 @@ object Downloads {
         publish()
         MainScope().launch {
             while (true) {
-                if (isBatchActive()) publish()
+                if (isBatchActive() || pendingAdds.isNotEmpty()) { publish(); finishBatchIfDone() }
                 delay(500)
             }
         }
@@ -93,6 +96,18 @@ object Downloads {
         .setCacheWriteDataSinkFactory(null)
         .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
 
+    /** Открыть пакет: до вызова endBatch() он не считается завершённым, даже если серии ещё не добавлены. */
+    fun beginBatch() {
+        batchIds.clear()
+        pendingAdds.clear()
+        batchOpen = true
+    }
+
+    fun endBatch() {
+        batchOpen = false
+        finishBatchIfDone()
+    }
+
     fun enqueue(releaseId: Int, ordinal: Double, url: String) {
         val id = key(releaseId, ordinal)
         val existing = downloadManager.currentDownloads.firstOrNull { it.request.id == id }?.state
@@ -101,8 +116,8 @@ object Downloads {
             errors.remove(id)
             DownloadService.sendRemoveDownload(appContext, AniDownloadService::class.java, id, false)
         }
-        if (!isBatchActive()) batchIds.clear()
         batchIds.add(id)
+        pendingAdds[id] = System.currentTimeMillis()
         val request = DownloadRequest.Builder(id, Uri.parse(url)).setMimeType(MimeTypes.APPLICATION_M3U8).build()
         DownloadService.sendAddDownload(appContext, AniDownloadService::class.java, request, /* foreground = */ true)
     }
@@ -112,6 +127,11 @@ object Downloads {
     }
 
     private fun publish() {
+        val known = downloadManager.currentDownloads.map { it.request.id }.toSet()
+        pendingAdds.keys.removeAll { it in known }
+        // Сервис не показал серию за 15 секунд: считаем ошибкой, чтобы пакет не завис.
+        val stale = pendingAdds.filter { System.currentTimeMillis() - it.value > 15_000 }.keys
+        stale.forEach { errors[it] = "Сервис загрузок не ответил"; pendingAdds.remove(it) }
         _state.value = downloadManager.currentDownloads.associate {
             it.request.id to DownloadInfo(it.state, it.percentDownloaded.coerceAtLeast(0f), if (it.state == Download.STATE_FAILED) errors[it.request.id] else null)
         }
@@ -122,7 +142,7 @@ object Downloads {
     }
 
     private fun finishBatchIfDone() {
-        if (batchIds.isEmpty() || isBatchActive()) return
+        if (batchOpen || batchIds.isEmpty() || pendingAdds.isNotEmpty() || isBatchActive()) return
         val all = downloadManager.currentDownloads
         val done = batchIds.count { id -> all.any { it.request.id == id && it.state == Download.STATE_COMPLETED } }
         val failed = batchIds.count { id -> all.any { it.request.id == id && it.state == Download.STATE_FAILED } }

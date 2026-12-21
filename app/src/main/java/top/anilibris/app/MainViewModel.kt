@@ -142,6 +142,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun startDownloads(releaseId: Int, ordinals: List<Double>, quality: Int) {
         viewModelScope.launch {
             var failed = 0
+            top.anilibris.app.download.Downloads.beginBatch()
             ordinals.forEach { ordinal ->
                 runCatching { repo.playable(releaseId, ordinal) }
                     .onSuccess { request ->
@@ -156,6 +157,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     }
                     .onFailure { failed++ }
             }
+            top.anilibris.app.download.Downloads.endBatch()
             if (failed > 0) repo.message("Не удалось поставить в очередь серий: $failed")
         }
     }
