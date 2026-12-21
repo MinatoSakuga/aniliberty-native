@@ -23,6 +23,8 @@ fun ProfileMenu(vm: MainViewModel) {
     val profile = auth.profile
     var editProfile by remember { mutableStateOf(false) }
     var confirmLogout by remember { mutableStateOf(false) }
+    // Колонка обязательна: AnimatedVisibility раскладывает детей друг над другом, как Box.
+    Column(Modifier.fillMaxWidth()) {
     ProfileStatsPanel(vm, Modifier.padding(start = 12.dp, end = 12.dp, bottom = 8.dp))
     // Кнопки профиля — капсулы в стиле фильтров: белые и красные.
     Panel(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 8.dp)) {
@@ -34,6 +36,7 @@ fun ProfileMenu(vm: MainViewModel) {
                 else CapsuleButton("Войти", Modifier.weight(1f)) { vm.dismissAccount(); vm.openLogin() }
             }
         }
+    }
     }
     if (editProfile) ProfileEditSheet(vm) { editProfile = false }
     if (confirmLogout) AlertDialog(
