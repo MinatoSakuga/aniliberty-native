@@ -1,16 +1,26 @@
 package top.anilibris.app.ui
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -29,9 +39,9 @@ import kotlin.math.sqrt
 
 private data class BookmarkSlice(val label: String, val count: Int, val color: Color)
 
-/** Панелька статистики в профиле: график закладок, список и «Всего просмотрено». */
+/** Панелька статистики в профиле. Заголовок всегда виден; тело сворачивается по тапу или при редактировании профиля. */
 @Composable
-fun ProfileStatsPanel(vm: MainViewModel, modifier: Modifier = Modifier) {
+fun ProfileStatsPanel(vm: MainViewModel, modifier: Modifier = Modifier, expanded: Boolean = true, onToggle: () -> Unit = {}) {
     val library by vm.repo.library.collectAsStateWithLifecycle()
     fun count(kind: CollectionKind) = library.collections[kind.key].orEmpty().size
     val slices = listOf(
@@ -48,31 +58,43 @@ fun ProfileStatsPanel(vm: MainViewModel, modifier: Modifier = Modifier) {
     val watchedEntries = library.history.values.filter { Rules.watched(it) }
     val watchedTitles = (library.collections[CollectionKind.WATCHED.key].orEmpty() + watchedEntries.map { it.releaseId }).distinct().size
     val watchedEpisodes = watchedEntries.size
+    val arrow by animateFloatAsState(if (expanded) 180f else 0f, mtween(360, easing = IosEasing), label = "statsArrow")
 
     Panel(modifier.fillMaxWidth()) {
         Column(Modifier.fillMaxWidth().padding(20.dp)) {
-            Text("Распределение закладок", color = TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-            Row(Modifier.fillMaxWidth().padding(top = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                Donut(slices, total, Modifier.size(140.dp))
-                Spacer(Modifier.width(14.dp))
-                Column(Modifier.weight(1f)) {
-                    slices.forEach { slice ->
-                        Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Box(Modifier.size(12.dp).clip(CircleShape).background(slice.color))
-                            Spacer(Modifier.width(10.dp))
-                            Text(slice.label, color = TextPrimary, fontSize = 13.sp, maxLines = 1, modifier = Modifier.weight(1f))
-                            Text("${slice.count}", color = TextSecondary, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+            Row(Modifier.fillMaxWidth().pressTap(onClick = onToggle), verticalAlignment = Alignment.CenterVertically) {
+                Text("Распределение закладок", color = TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                Icon(Icons.Rounded.KeyboardArrowDown, "Развернуть", Modifier.size(22.dp).rotate(arrow), tint = TextSecondary)
+            }
+            AnimatedVisibility(
+                visible = expanded,
+                enter = expandVertically(mtween(380, easing = IosEasing), expandFrom = Alignment.Top) + fadeIn(mtween(260)),
+                exit = shrinkVertically(mtween(360, easing = IosEasing), shrinkTowards = Alignment.Top) + fadeOut(mtween(200))
+            ) {
+                Column(Modifier.fillMaxWidth()) {
+                    Row(Modifier.fillMaxWidth().padding(top = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Donut(slices, total, Modifier.size(140.dp))
+                        Spacer(Modifier.width(14.dp))
+                        Column(Modifier.weight(1f)) {
+                            slices.forEach { slice ->
+                                Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Box(Modifier.size(12.dp).clip(CircleShape).background(slice.color))
+                                    Spacer(Modifier.width(10.dp))
+                                    Text(slice.label, color = TextPrimary, fontSize = 13.sp, maxLines = 1, modifier = Modifier.weight(1f))
+                                    Text("${slice.count}", color = TextSecondary, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                                }
+                            }
                         }
                     }
+                    Box(Modifier.padding(vertical = 14.dp).fillMaxWidth().height(1.dp).background(DividerColor))
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("Всего просмотрено", color = TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                            Text("серий: $watchedEpisodes", color = TextSecondary, fontSize = 11.sp, modifier = Modifier.padding(top = 3.dp))
+                        }
+                        Text("$watchedTitles", color = MaterialTheme.colorScheme.primary, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                    }
                 }
-            }
-            Box(Modifier.padding(vertical = 14.dp).fillMaxWidth().height(1.dp).background(DividerColor))
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text("Всего просмотрено", color = TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                    Text("серий: $watchedEpisodes", color = TextSecondary, fontSize = 11.sp, modifier = Modifier.padding(top = 3.dp))
-                }
-                Text("$watchedTitles", color = MaterialTheme.colorScheme.primary, fontSize = 22.sp, fontWeight = FontWeight.Bold)
             }
         }
     }
