@@ -8,6 +8,19 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.*
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupProperties
+import kotlinx.coroutines.delay
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.KeyboardOptions
@@ -54,12 +67,7 @@ import top.anilibris.app.data.*
         Panel(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 8.dp)) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 13.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(if (state.offline) "${state.total} в сохранённом каталоге" else "${state.total} историй", color = TextSecondary, fontSize = 10.sp, maxLines = 1, modifier = Modifier.weight(1f))
-                var sortMenu by remember { mutableStateOf(false) }
-                Row(Modifier.pressTap { sortMenu = true }.padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(when (state.filter.sort) { "YEAR_DESC" -> "Сначала новые"; "RATING_DESC" -> "Популярные"; else -> "Обновления" }, color = MaterialTheme.colorScheme.primary, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                    Icon(Icons.Rounded.ArrowDropDown, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
-                }
-                DropdownMenu(sortMenu, { sortMenu = false }) { listOf("FRESH_AT_DESC" to "Обновления", "RATING_DESC" to "Популярные", "YEAR_DESC" to "Сначала новые").forEach { (key, title) -> DropdownMenuItem(text = { Text(title) }, onClick = { sortMenu = false; vm.repo.loadCatalog(true, state.filter.copy(sort = key)) }) } }
+                SortPicker(state.filter.sort) { key -> vm.repo.loadCatalog(true, state.filter.copy(sort = key)) }
                 Spacer(Modifier.width(4.dp))
                 ViewToggle(settings.catalogGrid) { value -> vm.repo.store.updateSettings { it.copy(catalogGrid = value) } }
                 Spacer(Modifier.width(2.dp))
@@ -149,4 +157,62 @@ import top.anilibris.app.data.*
         label = { Text(label) }, modifier = modifier, singleLine = true,
         shape = RoundedCornerShape(16.dp), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
     )
+}
+
+private val sortOptions = listOf("FRESH_AT_DESC" to "Обновления", "RATING_DESC" to "Популярные", "YEAR_DESC" to "Сначала новые")
+
+/** Выбор сортировки: панелька в стиле приложения вместо системного меню Android. */
+@Composable private fun SortPicker(current: String, onPick: (String) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    var show by remember { mutableStateOf(false) }
+    val haptic = LocalHapticFeedback.current
+    val density = LocalDensity.current
+    val offset = remember(density) { with(density) { IntOffset(18.dp.roundToPx(), 22.dp.roundToPx()) } }
+    LaunchedEffect(open) { if (open) show = true }
+    LaunchedEffect(show) { if (!show && open) { delay(200); open = false } }
+    val label = sortOptions.firstOrNull { it.first == current }?.second ?: "Обновления"
+    Box {
+        Row(Modifier.pressTap { open = true }.padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(label, color = MaterialTheme.colorScheme.primary, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+            Icon(Icons.Rounded.ArrowDropDown, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
+        }
+        if (open) Popup(
+            alignment = Alignment.TopEnd,
+            offset = offset,
+            onDismissRequest = { show = false },
+            properties = PopupProperties(focusable = true)
+        ) {
+            // Отступ 18dp нужен, чтобы тень панельки не обрезалась границами окна.
+            AnimatedVisibility(
+                visible = show,
+                enter = fadeIn(mtween(180)) + scaleIn(initialScale = .92f, transformOrigin = TransformOrigin(1f, 0f), animationSpec = mtween(260, easing = IosEasing)),
+                exit = fadeOut(mtween(160)) + scaleOut(targetScale = .92f, transformOrigin = TransformOrigin(1f, 0f), animationSpec = mtween(180))
+            ) {
+                Box(Modifier.padding(18.dp)) {
+                    Panel(Modifier.width(214.dp)) {
+                        Column(Modifier.padding(8.dp)) {
+                            sortOptions.forEach { (key, title) ->
+                                val selected = key == current
+                                Row(
+                                    Modifier.fillMaxWidth()
+                                        .clip(RoundedCornerShape(14.dp))
+                                        .background(if (selected) MaterialTheme.colorScheme.primary.copy(alpha = .12f) else Color.Transparent)
+                                        .pressTap {
+                                            if (!selected) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            show = false
+                                            onPick(key)
+                                        }
+                                        .padding(horizontal = 14.dp, vertical = 13.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(title, fontSize = 13.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold, color = if (selected) MaterialTheme.colorScheme.primary else TextPrimary, modifier = Modifier.weight(1f))
+                                    if (selected) Icon(Icons.Rounded.Check, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
 }
