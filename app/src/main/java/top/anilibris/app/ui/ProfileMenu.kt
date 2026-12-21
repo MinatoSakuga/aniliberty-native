@@ -23,16 +23,18 @@ fun ProfileMenu(vm: MainViewModel) {
     val profile = auth.profile
     var editProfile by remember { mutableStateOf(false) }
     var confirmLogout by remember { mutableStateOf(false) }
-    Row(
-        Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        ProfileTile(Icons.Rounded.Edit, "Редактировать профиль", Modifier.weight(1f)) { editProfile = true }
-        ProfileTile(Icons.Rounded.History, "История", Modifier.weight(1f)) { vm.navigate(Screen.HISTORY) }
-        if (profile != null) ProfileTile(Icons.Rounded.Logout, "Выйти", Modifier.weight(1f)) { confirmLogout = true }
-        else ProfileTile(Icons.Rounded.Login, "Войти", Modifier.weight(1f)) { vm.dismissAccount(); vm.openLogin() }
-    }
     ProfileStatsPanel(vm, Modifier.padding(start = 12.dp, end = 12.dp, bottom = 8.dp))
+    // Кнопки профиля — капсулы в стиле фильтров: белые и красные.
+    Panel(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 8.dp)) {
+        Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            CapsuleButton("Редактировать профиль", Modifier.fillMaxWidth()) { editProfile = true }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                CapsuleButton("История", Modifier.weight(1f), filled = false) { vm.navigate(Screen.HISTORY) }
+                if (profile != null) CapsuleButton("Выйти", Modifier.weight(1f), filled = false) { confirmLogout = true }
+                else CapsuleButton("Войти", Modifier.weight(1f)) { vm.dismissAccount(); vm.openLogin() }
+            }
+        }
+    }
     if (editProfile) ProfileEditSheet(vm) { editProfile = false }
     if (confirmLogout) AlertDialog(
         onDismissRequest = { confirmLogout = false },
