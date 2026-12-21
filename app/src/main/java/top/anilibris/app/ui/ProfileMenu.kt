@@ -32,6 +32,7 @@ fun ProfileMenu(vm: MainViewModel) {
         if (profile != null) ProfileTile(Icons.Rounded.Logout, "Выйти", Modifier.weight(1f)) { confirmLogout = true }
         else ProfileTile(Icons.Rounded.Login, "Войти", Modifier.weight(1f)) { vm.dismissAccount(); vm.openLogin() }
     }
+    ProfileStatsPanel(vm, Modifier.padding(start = 12.dp, end = 12.dp, bottom = 8.dp))
     if (editProfile) ProfileEditSheet(vm) { editProfile = false }
     if (confirmLogout) AlertDialog(
         onDismissRequest = { confirmLogout = false },

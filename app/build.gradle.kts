@@ -12,8 +12,8 @@ android {
         applicationId = "top.anilibris.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 39
-        versionName = "2.4.9"
+        versionCode = 40
+        versionName = "2.4.10"
         vectorDrawables.useSupportLibrary = true
     }
     signingConfigs {
