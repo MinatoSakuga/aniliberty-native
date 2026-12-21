@@ -24,8 +24,8 @@ import top.anilibris.app.Screen
 
 /**
  * Меню профиля внутри раскрывающейся шапки.
- * «Редактировать профиль» открывает блок с именем: график при этом сворачивается до заголовка,
- * а кнопка меняется на «Сохранить профиль». Имя хранится только на этом устройстве.
+ * «Редактировать профиль» открывает блок с именем: график при этом сам сворачивается до заголовка,
+ * и сам разворачивается после «Сохранить профиль». Имя хранится только на этом устройстве.
  */
 @Composable
 fun ProfileMenu(vm: MainViewModel) {
@@ -33,13 +33,11 @@ fun ProfileMenu(vm: MainViewModel) {
     val profile = auth.profile
     val local by vm.repo.store.localProfile.collectAsStateWithLifecycle()
     var editing by rememberSaveable { mutableStateOf(false) }
-    var statsOpen by rememberSaveable { mutableStateOf(true) }
     var confirmLogout by remember { mutableStateOf(false) }
-    val statsVisible = statsOpen && !editing
 
     // Колонка обязательна: AnimatedVisibility раскладывает детей друг над другом, как Box.
     Column(Modifier.fillMaxWidth()) {
-        ProfileStatsPanel(vm, Modifier.padding(start = 12.dp, end = 12.dp, bottom = 8.dp), expanded = statsVisible) { statsOpen = !statsOpen }
+        ProfileStatsPanel(vm, Modifier.padding(start = 12.dp, end = 12.dp, bottom = 8.dp), expanded = !editing)
         Panel(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 8.dp)) {
             Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 CapsuleButton(if (editing) "Сохранить профиль" else "Редактировать профиль", Modifier.fillMaxWidth()) { editing = !editing }

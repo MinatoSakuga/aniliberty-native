@@ -39,9 +39,9 @@ import kotlin.math.sqrt
 
 private data class BookmarkSlice(val label: String, val count: Int, val color: Color)
 
-/** Панелька статистики в профиле. Заголовок всегда виден; тело сворачивается по тапу или при редактировании профиля. */
+/** Панелька статистики в профиле. Сама сворачивается при редактировании профиля и сама разворачивается после сохранения; вручную не открывается. */
 @Composable
-fun ProfileStatsPanel(vm: MainViewModel, modifier: Modifier = Modifier, expanded: Boolean = true, onToggle: () -> Unit = {}) {
+fun ProfileStatsPanel(vm: MainViewModel, modifier: Modifier = Modifier, expanded: Boolean = true) {
     val library by vm.repo.library.collectAsStateWithLifecycle()
     fun count(kind: CollectionKind) = library.collections[kind.key].orEmpty().size
     val slices = listOf(
@@ -58,14 +58,10 @@ fun ProfileStatsPanel(vm: MainViewModel, modifier: Modifier = Modifier, expanded
     val watchedEntries = library.history.values.filter { Rules.watched(it) }
     val watchedTitles = (library.collections[CollectionKind.WATCHED.key].orEmpty() + watchedEntries.map { it.releaseId }).distinct().size
     val watchedEpisodes = watchedEntries.size
-    val arrow by animateFloatAsState(if (expanded) 180f else 0f, mtween(360, easing = IosEasing), label = "statsArrow")
 
     Panel(modifier.fillMaxWidth()) {
         Column(Modifier.fillMaxWidth().padding(20.dp)) {
-            Row(Modifier.fillMaxWidth().pressTap(onClick = onToggle), verticalAlignment = Alignment.CenterVertically) {
-                Text("Распределение закладок", color = TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                Icon(Icons.Rounded.KeyboardArrowDown, "Развернуть", Modifier.size(22.dp).rotate(arrow), tint = TextSecondary)
-            }
+            Text("Распределение закладок", color = TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold)
             AnimatedVisibility(
                 visible = expanded,
                 enter = expandVertically(mtween(380, easing = IosEasing), expandFrom = Alignment.Top) + fadeIn(mtween(260)),
