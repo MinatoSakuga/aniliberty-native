@@ -138,19 +138,27 @@ object Downloads {
     }
 
     private fun isBatchActive(): Boolean = downloadManager.currentDownloads.any {
-        it.state == Download.STATE_QUEUED || it.state == Download.STATE_DOWNLOADING || it.state == Download.STATE_STOPPED
+        it.state == Download.STATE_QUEUED || it.state == Download.STATE_DOWNLOADING || it.state == Download.STATE_STOPPED || it.state == Download.STATE_RESTARTING
     }
 
     private fun finishBatchIfDone() {
         if (batchOpen || batchIds.isEmpty() || pendingAdds.isNotEmpty() || isBatchActive()) return
-        val all = downloadManager.currentDownloads
-        val done = batchIds.count { id -> all.any { it.request.id == id && it.state == Download.STATE_COMPLETED } }
-        val failed = batchIds.count { id -> all.any { it.request.id == id && it.state == Download.STATE_FAILED } }
+        val byId = downloadManager.currentDownloads.associateBy { it.request.id }
+        val done = batchIds.count { byId[it]?.state == Download.STATE_COMPLETED }
+        val failed = batchIds.count { byId[it]?.state == Download.STATE_FAILED }
+        // Серии, которые не стали ни завершёнными, ни ошибочными: показываем их состояние, а не молчаливый «0 из N».
+        val lost = batchIds.filter { byId[it]?.state != Download.STATE_COMPLETED && byId[it]?.state != Download.STATE_FAILED }
         val total = batchIds.size
+        val lostStates = lost.map { stateName(byId[it]?.state) }.distinct().joinToString()
         batchIds.clear()
         val reason = errors.values.firstOrNull()
-        val title = if (failed == 0) "Загрузка завершена" else "Загрузка с ошибкой"
-        val text = if (failed == 0) "Скачано серий: $done из $total" else "Не удалось скачать: $failed из $total" + (reason?.let { " · $it" } ?: "")
+        val ok = failed == 0 && lost.isEmpty()
+        val title = if (ok) "Загрузка завершена" else "Загрузка с ошибкой"
+        val text = when {
+            ok -> "Скачано серий: $done из $total"
+            lost.isNotEmpty() -> "Не завершено: ${lost.size} из $total · состояние: $lostStates"
+            else -> "Не удалось скачать: $failed из $total" + (reason?.let { " · $it" } ?: "")
+        }
         val notification = NotificationCompat.Builder(appContext, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(title)
@@ -181,6 +189,18 @@ object Downloads {
             .setSilent(true)
             .setCategory(NotificationCompat.CATEGORY_PROGRESS)
             .build()
+    }
+
+    private fun stateName(state: Int?): String = when (state) {
+        null -> "нет в списке загрузок"
+        Download.STATE_QUEUED -> "в очереди"
+        Download.STATE_STOPPED -> "остановлено"
+        Download.STATE_DOWNLOADING -> "скачивается"
+        Download.STATE_COMPLETED -> "скачано"
+        Download.STATE_FAILED -> "ошибка"
+        Download.STATE_REMOVING -> "удаляется"
+        Download.STATE_RESTARTING -> "перезапуск"
+        else -> "состояние $state"
     }
 
     private fun openAppIntent(): PendingIntent = PendingIntent.getActivity(
