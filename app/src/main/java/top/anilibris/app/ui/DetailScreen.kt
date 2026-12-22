@@ -4,6 +4,7 @@ import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -40,11 +41,13 @@ import top.anilibris.app.data.*
     val parts = Franchise.parts(releases.values.asSequence().plus(details.values).distinctBy { it.id }.toList(), release)
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
     LaunchedEffect(id) { listState.scrollToItem(0) }
+    var showPoster by remember(id) { mutableStateOf(false) }
+    if (showPoster) PosterViewer(release) { showPoster = false }
     LazyColumn(state = listState, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 120.dp)) {
         // ---- постер без названия, текст — под ним ----
         item {
             Box(Modifier.fillMaxWidth().height(252.dp)) {
-                PosterArt(release, Modifier.fillMaxSize())
+                PosterArt(release, Modifier.fillMaxSize().clickable { showPoster = true })
                 Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = .35f), Color.Transparent, Bg))))
                 Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                     IconButton(onClick = vm::closeDetail, modifier = Modifier.background(Color.Black.copy(alpha = .35f), RoundedCornerShape(12.dp))) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Назад", tint = Color.White) }

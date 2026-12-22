@@ -276,6 +276,8 @@ object EpisodeRules {
         if (previous.isEmpty()) emptySet() else current.filter { (id, fp) -> previous[id]?.let { fp.episodeId != it.episodeId || fp.ordinal > it.ordinal } == true }.keys
 }
 fun imageUrl(source: ImageSource?): String? = source?.best?.let { if (it.startsWith("http")) it else "https://aniliberty.top$it" }
+/** Оригинал без сжатия (для просмотра на весь экран). */
+fun originalUrl(source: ImageSource?): String? = (source?.src ?: source?.preview)?.let { if (it.startsWith("http")) it else "https://aniliberty.top$it" }
 fun formatTime(seconds: Double): String { val s = seconds.toLong().coerceAtLeast(0); return if (s >= 3600) "%d:%02d:%02d".format(s / 3600, (s % 3600) / 60, s % 60) else "%d:%02d".format(s / 60, s % 60) }
 
 /** Части франшизы (сиквелы/сезоны) подбираются по основе названия. */
