@@ -66,9 +66,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         _accountVisible.value = false
         if (screen in listOf(Screen.CATALOG, Screen.LIBRARY, Screen.SCHEDULE, Screen.SETTINGS)) lastTab = screen
         if (screen == Screen.LIBRARY) {
-            // Bottom-bar «Избранное»: a second tap while already on the favorites tab flips the order.
-            if (_screen.value == Screen.LIBRARY && _libraryTab.value == "favorite") toggleFavoriteDirection()
-            else _libraryTab.value = "favorite"
+            _libraryTab.value = "favorite"
         }
         _screen.value = screen
         if (screen == Screen.CATALOG && repo.catalog.value.ids.isEmpty()) repo.loadCatalog()
@@ -85,14 +83,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun dismissFilters() { _filterVisible.value = false }
     fun applyFilter(filter: CatalogFilter) { _filterVisible.value = false; repo.loadCatalog(true, filter) }
     fun selectLibraryTab(key: String) {
-        if (key == "favorite" && _libraryTab.value == "favorite") { toggleFavoriteDirection(); return }
         _libraryTab.value = key
         if (key != "favorite") lastCollectionTab = key
-    }
-    fun toggleFavoriteDirection() {
-        val next = !repo.settings.value.favoritesNewestFirst
-        repo.store.updateSettings { it.copy(favoritesNewestFirst = next) }
-        repo.message(if (next) "Избранное: сначала последние добавленные" else "Избранное: сначала первые добавленные")
     }
     fun toggleScheduleView() {
         repo.store.updateSettings { it.copy(scheduleGrid = !it.scheduleGrid) }

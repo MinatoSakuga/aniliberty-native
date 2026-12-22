@@ -49,7 +49,8 @@ fun LibraryScreen(vm: MainViewModel) {
     val selected by vm.libraryTab.collectAsStateWithLifecycle()
     val favoriteSelected = selected == "favorite"
     val rawIds = library.collections[selected].orEmpty()
-    val orderedIds = if (favoriteSelected) Rules.displayFavorites(rawIds, settings.favoritesNewestFirst) else rawIds
+    // Избранное всегда: последние добавленные сверху.
+    val orderedIds = if (favoriteSelected) Rules.displayFavorites(rawIds, true) else rawIds
     val ids = orderedIds.filter { releases[it]?.let { r -> Rules.visible(r, settings.hideAdult) } == true }
     val activeKind = CollectionKind.entries.firstOrNull { it.key == selected && it != CollectionKind.FAVORITE }
     val favoriteCount = library.collections["favorite"]?.size ?: 0
@@ -62,7 +63,7 @@ fun LibraryScreen(vm: MainViewModel) {
             collections = library.collections,
             selected = selected,
             favoriteCount = favoriteCount,
-            favoritesNewestFirst = settings.favoritesNewestFirst,
+            favoritesNewestFirst = true,
             onSelect = vm::selectLibraryTab,
             onOrder = { order -> vm.repo.store.updateSettings { it.copy(tabOrder = order) } }
         )
@@ -72,10 +73,6 @@ fun LibraryScreen(vm: MainViewModel) {
                 if (favoriteSelected) "Избранное" else activeKind?.title ?: "Коллекции",
                 color = TextPrimary, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f)
             )
-            if (favoriteSelected) Row(Modifier.pressTap(onClick = vm::toggleFavoriteDirection).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(if (settings.favoritesNewestFirst) Icons.Rounded.ArrowDownward else Icons.Rounded.ArrowUpward, null, Modifier.size(15.dp), tint = AccentText)
-                Text((if (settings.favoritesNewestFirst) " Сначала новые" else " Сначала старые").uppercase(), color = AccentText, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.5.sp)
-            }
             ViewToggle(settings.libraryGrid) { grid -> vm.repo.store.updateSettings { it.copy(libraryGrid = grid) } }
         }
         Spacer(Modifier.height(10.dp))
@@ -147,7 +144,7 @@ private fun LibraryTabs(
             contentColor = if (favoriteSelected) MaterialTheme.colorScheme.primary else TextPrimary,
             border = BorderStroke(1.dp, if (favoriteSelected) MaterialTheme.colorScheme.primary.copy(alpha = .5f) else Color.Transparent),
             modifier = Modifier.height(40.dp).pressTap { if (dragging == null) { onSelect("favorite"); revealChip("favorite") } }.onGloballyPositioned { val b = it.boundsInWindow(); chipBounds["favorite"] = b.left to b.right }.semantics {
-                contentDescription = if (favoriteSelected) "Избранное, $favoriteCount, нажмите ещё раз чтобы поменять порядок" else "Избранное, $favoriteCount"
+                contentDescription = if (favoriteSelected) "Избранное, $favoriteCount" else "Избранное, $favoriteCount"
             }
         ) {
             Row(Modifier.padding(horizontal = 12.dp).fillMaxHeight(), verticalAlignment = Alignment.CenterVertically) {
