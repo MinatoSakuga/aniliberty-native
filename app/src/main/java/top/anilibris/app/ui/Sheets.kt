@@ -82,20 +82,18 @@ import top.anilibris.app.data.*
 }
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable fun LoginSheet(vm: MainViewModel) {
-    val auth by vm.repo.auth.collectAsStateWithLifecycle(); val context = LocalContext.current; val clipboard = LocalClipboardManager.current
-    var mode by remember { mutableStateOf("password") }; var login by remember { mutableStateOf("") }; var password by remember { mutableStateOf("") }
+    val auth by vm.repo.auth.collectAsStateWithLifecycle()
+    var login by remember { mutableStateOf("") }; var password by remember { mutableStateOf("") }
     LaunchedEffect(auth.profile) { if (auth.profile != null) vm.onLoggedIn() }
     ModalBottomSheet(onDismissRequest = vm::dismissLogin, containerColor = SurfaceDark, contentColor = TextPrimary, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 34.dp)) {
             Text("С возвращением", style = MaterialTheme.typography.headlineMedium); Text("Твои коллекции и прогресс — всегда с тобой.", color = TextSecondary, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp, bottom = 18.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) { listOf("password" to "Пароль", "otp" to "По коду").forEach { (key, title) -> AppChip(title, selected = mode == key, onClick = { mode = key; vm.repo.cancelAuth() }) } }
             if (auth.error.isNotBlank()) Surface(color = MaterialTheme.colorScheme.error.copy(alpha = .12f), shape = RoundedCornerShape(11.dp), modifier = Modifier.fillMaxWidth().padding(top = 14.dp)) { Text(auth.error, color = MaterialTheme.colorScheme.error, fontSize = 11.sp, modifier = Modifier.padding(12.dp)) }
-            when (mode) {
-                "password" -> Column(Modifier.padding(top = 12.dp)) { OutlinedTextField(login, { login = it }, label = { Text("Логин или email") }, singleLine = true, modifier = Modifier.fillMaxWidth(), enabled = !auth.busy); OutlinedTextField(password, { password = it }, label = { Text("Пароль") }, singleLine = true, visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password), modifier = Modifier.fillMaxWidth().padding(top = 11.dp), enabled = !auth.busy); AppButton("Войти", Modifier.fillMaxWidth().padding(top = 13.dp), enabled = !auth.busy && login.isNotBlank() && password.isNotBlank()) { vm.login(login, password) }; Text("Пароль не сохраняется в приложении.", color = TextDim, fontSize = 10.sp, modifier = Modifier.padding(top = 12.dp)) }
-                "otp" -> Column(Modifier.padding(top = 12.dp)) {
-                    if (auth.otp == null) { Text("Получите одноразовый код и подтвердите вход на сайте aniliberty.top в браузере.", color = TextSecondary, fontSize = 12.sp); AppButton(if (auth.busy) "Получаем код…" else "Получить код", Modifier.fillMaxWidth().padding(top = 15.dp), enabled = !auth.busy, onClick = vm.repo::startOtp) }
-                    else { val otp = auth.otp!!; Surface(color = SurfaceHigh, shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) { Column(Modifier.padding(18.dp), horizontalAlignment = Alignment.CenterHorizontally) { Text("Ваш код", color = TextSecondary, fontSize = 11.sp); Text(otp.code, fontSize = 34.sp, fontWeight = FontWeight.Bold, letterSpacing = 6.sp, modifier = Modifier.padding(top = 8.dp)); Text("Ожидает подтверждения", color = AccentText, fontSize = 11.sp, modifier = Modifier.padding(top = 7.dp)) } }; Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(9.dp)) { AppGhostButton("Копировать", Modifier.weight(1f)) { clipboard.setText(AnnotatedString(otp.code)); vm.repo.message("Код скопирован") }; AppButton("Подтвердить", Modifier.weight(1.3f)) { if (!openExternal(context, OTP_DEVICE_URL)) vm.repo.message("Не удалось открыть браузер") } }; Text("После подтверждения вернитесь в приложение — вход выполнится автоматически.", color = TextDim, fontSize = 10.sp, modifier = Modifier.padding(top = 12.dp)) }
-                }
+            Column(Modifier.padding(top = 12.dp)) {
+                OutlinedTextField(login, { login = it }, label = { Text("Логин или email") }, singleLine = true, modifier = Modifier.fillMaxWidth(), enabled = !auth.busy)
+                OutlinedTextField(password, { password = it }, label = { Text("Пароль") }, singleLine = true, visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password), modifier = Modifier.fillMaxWidth().padding(top = 11.dp), enabled = !auth.busy)
+                AppButton(if (auth.busy) "Входим…" else "Войти", Modifier.fillMaxWidth().padding(top = 13.dp), enabled = !auth.busy && login.isNotBlank() && password.isNotBlank()) { vm.login(login, password) }
+                Text("Пароль не сохраняется в приложении.", color = TextDim, fontSize = 10.sp, modifier = Modifier.padding(top = 12.dp))
             }
         }
     }

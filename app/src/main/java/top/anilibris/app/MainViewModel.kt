@@ -13,7 +13,7 @@ import top.anilibris.app.data.*
 import top.anilibris.app.notifications.EpisodeNotifications
 import java.io.File
 
-enum class Screen { CATALOG, LIBRARY, SCHEDULE, SEARCH, SETTINGS, HISTORY, DOWNLOADS }
+enum class Screen { CATALOG, LIBRARY, SCHEDULE, SEARCH, SETTINGS, HISTORY, DOWNLOADS, CREDITS }
 class MainViewModel(application: Application) : AndroidViewModel(application) {
     val repository = (application as AniLibrisApplication).container.repository
     val repo get() = repository
@@ -51,7 +51,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             override fun onLost(network: android.net.Network) { _offline.value = !hasInternet() }
         })
     }
-    private fun tabOf(s: Screen): Screen = when (s) { Screen.SEARCH -> lastTab; Screen.HISTORY, Screen.DOWNLOADS -> Screen.SETTINGS; else -> s }
+    private fun tabOf(s: Screen): Screen = when (s) { Screen.SEARCH -> lastTab; Screen.HISTORY, Screen.DOWNLOADS, Screen.CREDITS -> Screen.SETTINGS; else -> s }
     /** Переключение вкладки нижней панели. Тап по активной вкладке — возврат к её корню. */
     fun switchTab(target: Screen) {
         val current = tabOf(_screen.value)

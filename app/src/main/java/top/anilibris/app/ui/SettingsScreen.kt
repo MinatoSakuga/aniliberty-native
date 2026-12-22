@@ -99,6 +99,7 @@ import top.anilibris.app.MainViewModel
                     Text("Коллекции и история хранятся в аккаунте AniLiberty. Синхронизация выполняется автоматически.", color = TextSecondary, fontSize = 11.sp, lineHeight = 15.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 13.dp))
                 }
                 SettingsAction("О приложении", Icons.Rounded.Info) { about = true }
+                CapsuleButton("Права и ссылки", Modifier.fillMaxWidth().padding(top = 14.dp), filled = false, icon = Icons.Rounded.Link) { vm.navigate(top.anilibris.app.Screen.CREDITS) }
                 AppFooter()
             }
         }
