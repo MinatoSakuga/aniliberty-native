@@ -12,10 +12,15 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -127,44 +132,54 @@ fun OfflineList(titles: List<OfflineTitle>, modifier: Modifier = Modifier.fillMa
 
 @Composable
 fun OfflineTitlePage(title: OfflineTitle, vm: MainViewModel, onBack: () -> Unit) {
+    val context = LocalContext.current
     val sorted = title.episodes.sortedBy { it.episode.ordinal }
     // Первая серия, которую ещё не досмотрели; если всё досмотрено — первая.
     val next = sorted.firstOrNull { !Rules.watched(vm.repo.entry(title.releaseId, it.episode.ordinal)) } ?: sorted.firstOrNull()
     val name = title.release?.name?.main ?: "Без названия"
-    Column(Modifier.fillMaxSize()) {
-        NativeBack(name, onBack = onBack)
-        LazyColumn(
-            Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 120.dp)
-        ) {
-            // Шапка тайтла: постер целиком, название, счётчик и главная кнопка.
-            item {
-                Panel(Modifier.fillMaxWidth()) {
-                    Column {
-                        Artwork(imageUrl(title.release?.poster), R.drawable.ic_brand, Modifier.fillMaxWidth().height(220.dp))
-                        Column(Modifier.padding(horizontal = 18.dp, vertical = 16.dp)) {
-                            Text(name, style = MaterialTheme.typography.titleLarge, color = TextPrimary)
-                            Text("Скачано серий: ${sorted.size}", color = TextSecondary, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
-                            CapsuleButton(
-                                "Смотреть", Modifier.fillMaxWidth().padding(top = 16.dp), icon = Icons.Rounded.PlayArrow
-                            ) { next?.let { vm.openOfflinePlayer(title.releaseId, it.episode.ordinal) } }
-                        }
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 120.dp)) {
+        // Постер без рамки, на всю ширину, как на онлайн-странице тайтла. Название — под ним.
+        item {
+            Box(Modifier.fillMaxWidth().height(252.dp)) {
+                Artwork(imageUrl(title.release?.poster), bundledRes(context, "p${title.releaseId}"), Modifier.fillMaxSize())
+                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = .35f), Color.Transparent, Bg))))
+                Row(Modifier.fillMaxWidth().padding(12.dp)) {
+                    IconButton(onClick = onBack, modifier = Modifier.background(Color.Black.copy(alpha = .35f), RoundedCornerShape(12.dp))) {
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Назад", tint = Color.White)
                     }
                 }
             }
-            item { SectionHeading("Все серии · ${sorted.size}") }
-            items(sorted, key = { it.episode.ordinal }) { saved: OfflineEpisode ->
-                val entry = vm.repo.entry(title.releaseId, saved.episode.ordinal)
-                EpisodeRow(
-                    releaseId = title.releaseId,
-                    episode = saved.episode,
-                    watched = Rules.watched(entry),
-                    progress = entry,
-                    seen = Rules.seen(entry),
-                    posterUrl = imageUrl(title.release?.poster),
-                    downloaded = false
-                ) { vm.openOfflinePlayer(title.releaseId, saved.episode.ordinal) }
+            Column(Modifier.padding(horizontal = 22.dp)) {
+                Text(name, style = MaterialTheme.typography.headlineLarge, modifier = Modifier.padding(top = 6.dp))
+                Text("Скачано серий: ${sorted.size}", color = TextSecondary, fontSize = 11.sp, modifier = Modifier.padding(top = 8.dp))
             }
+        }
+        item {
+            Panel(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(top = 12.dp, bottom = 8.dp)) {
+                Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                    CapsuleButton("Смотреть", Modifier.fillMaxWidth(), icon = Icons.Rounded.PlayArrow) {
+                        next?.let { vm.openOfflinePlayer(title.releaseId, it.episode.ordinal) }
+                    }
+                }
+            }
+        }
+        item {
+            Text(
+                "ВСЕ СЕРИИ · ${sorted.size}", color = TextSecondary, fontSize = 11.sp, fontWeight = FontWeight.Bold,
+                letterSpacing = 1.sp, modifier = Modifier.padding(start = 22.dp, top = 10.dp, bottom = 6.dp)
+            )
+        }
+        items(sorted, key = { it.episode.ordinal }) { saved: OfflineEpisode ->
+            val entry = vm.repo.entry(title.releaseId, saved.episode.ordinal)
+            EpisodeRow(
+                releaseId = title.releaseId,
+                episode = saved.episode,
+                watched = Rules.watched(entry),
+                progress = entry,
+                seen = Rules.seen(entry),
+                posterUrl = imageUrl(title.release?.poster),
+                downloaded = false
+            ) { vm.openOfflinePlayer(title.releaseId, saved.episode.ordinal) }
         }
     }
 }
