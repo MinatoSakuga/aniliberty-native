@@ -60,7 +60,7 @@ import top.anilibris.app.data.*
     val view = LocalView.current
     val settings by vm.repo.settings.collectAsStateWithLifecycle()
     val release = vm.repo.release(request.releaseId)
-    val episodes = vm.repo.episodes(request.releaseId)
+    val episodes = remember(request.releaseId, request.episode.id) { vm.playerEpisodes(request.releaseId) }
     val index = episodes.indexOfFirst { it.ordinal == request.episode.ordinal }
     var quality by remember(request.episode.id) { mutableIntStateOf(if (request.episode.hls720 != null) 720 else if (request.episode.hls1080 != null) 1080 else 480) }
     var speed by remember(request.episode.id) { mutableFloatStateOf(1f) }

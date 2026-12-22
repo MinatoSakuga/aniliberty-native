@@ -46,7 +46,8 @@ fun OfflineShell(vm: MainViewModel) {
     // Тайтлы с хотя бы одной полностью скачанной серией; серии берём из состояния загрузок.
     val titles = remember(downloads) {
         OfflineStore.all(context).mapNotNull { title ->
-            val done = title.episodes.filter { it.completed || downloads[Downloads.key(title.releaseId, it.episode.ordinal)]?.done == true }
+            // Живое состояние загрузчика главнее сохранённой отметки.
+            val done = title.episodes.filter { (downloads[Downloads.key(title.releaseId, it.episode.ordinal)]?.let { d -> d.done } ?: it.completed) }
             if (done.isEmpty()) null else title.copy(episodes = done)
         }.sortedBy { it.release?.name?.main.orEmpty() }
     }
@@ -119,7 +120,7 @@ private fun OfflineTitlePage(title: OfflineTitle, vm: MainViewModel, onBack: () 
                     progress = entry,
                     seen = Rules.seen(entry),
                     posterUrl = imageUrl(title.release?.poster),
-                    downloaded = true
+                    downloaded = false
                 ) { vm.openOfflinePlayer(title.releaseId, saved.episode.ordinal) }
             }
         }
