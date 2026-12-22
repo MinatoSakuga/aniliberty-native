@@ -282,7 +282,17 @@ class Repository(val context: Context, val api: AniLibrisApi, val store: LocalSt
                 val rows = first.data.toMutableList()
                 for (page in 2..first.meta.pagination.totalPages.coerceAtMost(50)) rows += retry { api.history(auth, page) }.data
                 val entries = rows.mapNotNull { row -> val ep = row.episode ?: return@mapNotNull null; val rid = ep.release?.id ?: ep.releaseId ?: return@mapNotNull null; ep.release?.let { mergeReleases(listOf(it)) }; val key = "$rid:${ep.ordinal}"; key to WatchEntry(rid, ep.ordinal, ep.id, row.time, ep.duration ?: 0.0, row.watched, opened = row.time > 0 || row.watched) }.toMap()
-                libraryMutex.withLock { updateLibrary { it.copy(history = entries) } }; ids += entries.values.map { it.releaseId }
+                // Не затираем свежий локальный прогресс: сервер отстаёт на 40–60 с, а незагруженные таймкоды ещё в очереди.
+                libraryMutex.withLock { updateLibrary { current ->
+                    val merged = entries.toMutableMap()
+                    for ((key, local) in current.history) {
+                        val pending = progressQueue.containsKey(local.episodeId)
+                        val server = merged[key]
+                        if (server == null) { if (pending) merged[key] = local; continue }
+                        if (!server.watched && (pending || local.time > server.time + 1.0) && local.episodeId == server.episodeId) merged[key] = server.copy(time = local.time, duration = if (local.duration > 0) local.duration else server.duration, opened = true, updatedAt = local.updatedAt)
+                    }
+                    current.copy(history = merged)
+                } }; ids += entries.values.map { it.releaseId }
             } catch (e: Exception) { failed += "history" } })
             jobs.awaitAll()
             if (currentEpoch != epoch || !loggedIn) return@launch

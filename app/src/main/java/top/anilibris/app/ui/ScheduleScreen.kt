@@ -114,25 +114,28 @@ private fun ScheduleTile(release: Release, entry: ScheduleItem, reminded: Boolea
 /** Список: постеры как в «Избранном» (104×146). */
 @Composable
 private fun ScheduleRow(release: Release, entry: ScheduleItem, reminded: Boolean, hasUpdate: Boolean, detail: Release?, vm: MainViewModel) {
-    Row(Modifier.fillMaxWidth().heightIn(min = 146.dp).clickable { vm.openDetail(release.id) }, verticalAlignment = Alignment.Top) {
+    // Высота строки ровно как у постера: всё справа укладывается внутри него, ничего не выходит ниже.
+    Row(Modifier.fillMaxWidth().height(146.dp).clickable { vm.openDetail(release.id) }, verticalAlignment = Alignment.Top) {
         Box(Modifier.size(104.dp, 146.dp).clip(RoundedCornerShape(8.dp))) {
             PosterArt(release, Modifier.fillMaxSize())
         }
-        Column(Modifier.weight(1f).padding(start = 13.dp, top = 12.dp)) {
+        Column(Modifier.weight(1f).fillMaxHeight().padding(start = 13.dp, top = 12.dp)) {
             Text(release.name.main, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 16.sp)
-            Text("${release.year ?: "—"} · ${release.type?.value ?: "TV"} · ${release.ageRating.label}", color = TextSecondary, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 3.dp))
+            // Всё под названием прижато к низу постера, название остаётся наверху.
+            Spacer(Modifier.weight(1f))
+            Text("${release.year ?: "—"} · ${release.type?.value ?: "TV"} · ${release.ageRating.label}", color = TextSecondary, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (release.genres.isNotEmpty()) Text(release.genres.take(2).joinToString(" · ") { it.name }, color = TextDim, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 3.dp))
             Text(
                 if (hasUpdate) "Вышла новая серия" else if (entry.complete) "Сезон вышел целиком" else "Следующая серия ${entry.next ?: "—"}",
                 color = AccentText, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
-                modifier = Modifier.padding(top = 5.dp)
+                modifier = Modifier.padding(top = 4.dp)
             )
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 3.dp)) {
-                TextButton(onClick = { vm.openEpisodes(release.id) }, contentPadding = PaddingValues(horizontal = 0.dp, vertical = 2.dp), modifier = Modifier.height(30.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 2.dp, bottom = 2.dp)) {
+                TextButton(onClick = { vm.openEpisodes(release.id) }, contentPadding = PaddingValues(horizontal = 0.dp, vertical = 0.dp), modifier = Modifier.height(28.dp)) {
                     Icon(Icons.Rounded.VideoLibrary, null, Modifier.size(13.dp)); Spacer(Modifier.width(5.dp)); Text((if (Rules.releasedEpisodes(detail).isNotEmpty()) "Все ${Rules.releasedEpisodes(detail).size} серии" else "Серии").uppercase(), fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.4.sp)
                 }
                 Spacer(Modifier.weight(1f))
-                NotificationBell(reminded, hasUpdate, { vm.repo.toggleReminder(release.id) }, Modifier.size(40.dp))
+                NotificationBell(reminded, hasUpdate, { vm.repo.toggleReminder(release.id) }, Modifier.size(34.dp))
             }
         }
     }
