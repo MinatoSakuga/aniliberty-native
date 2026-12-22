@@ -68,9 +68,8 @@ import top.anilibris.app.data.*
                 }
                 if (updates.containsKey(id)) Text("Вышла новая серия ${updates[id]?.ordinal?.toInt() ?: ""}. Уже можно смотреть.", color = AccentText, fontSize = 11.sp, modifier = Modifier.padding(top = 8.dp))
                 Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    FavoriteHeart(favorite, { vm.repo.toggleFavorite(id) })
                     CapsuleButton("Все серии · ${episodes.size}", Modifier.weight(1f), filled = false, icon = Icons.Rounded.VideoLibrary) { vm.openEpisodes(id) }
-                    release.favoritesCount?.let { Text(formatCount(it), color = TextSecondary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1) }
+                    FavoriteCountPill(favorite, release.favoritesCount) { vm.repo.toggleFavorite(id) }
                     NotificationBell(reminded, updates.containsKey(id), { vm.repo.toggleReminder(id) })
                 }
             }
@@ -174,3 +173,19 @@ import top.anilibris.app.data.*
 
 /** 1234 → «1 234». */
 fun formatCount(n: Int): String = "%,d".format(n).replace(',', ' ')
+
+/** Сердечко и число добавлений в одной панельке. Тап — в избранное или из него. */
+@Composable
+fun FavoriteCountPill(favorite: Boolean, count: Int?, onClick: () -> Unit) {
+    Panel(Modifier.height(52.dp).pressTap(onClick = onClick), shape = RoundedCornerShape(50)) {
+        Row(Modifier.fillMaxHeight().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(
+                if (favorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                if (favorite) "Убрать из избранного" else "Добавить в избранное",
+                Modifier.size(20.dp),
+                tint = if (favorite) MaterialTheme.colorScheme.primary else TextSecondary
+            )
+            if (count != null) Text(formatCount(count), Modifier.padding(start = 7.dp), color = TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        }
+    }
+}
