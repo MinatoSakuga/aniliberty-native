@@ -95,7 +95,7 @@ private fun ScheduleTile(release: Release, entry: ScheduleItem, reminded: Boolea
         Text(release.name.main, fontSize = 10.5.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 13.sp, modifier = Modifier.padding(top = 5.dp).height(26.dp))
         Text(buildString { append(release.year ?: "—"); append(" · "); append(release.type?.value ?: "TV"); append(" · "); append(release.ageRating.label); release.shikimori?.rating?.let { append(" · ★ "); append("%.1f".format(it)) } }, color = TextSecondary, fontSize = 8.5.sp, lineHeight = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
         Text(
-            if (hasUpdate) "Вышла новая серия" else if (entry.complete) "Сезон целиком" else "Далее: ${entry.next ?: "—"}",
+            statusLabel(entry, detail, hasUpdate, short = true),
             color = AccentText, fontSize = 8.5.sp, lineHeight = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(top = 3.dp)
         )
@@ -126,7 +126,7 @@ private fun ScheduleRow(release: Release, entry: ScheduleItem, reminded: Boolean
             Text("${release.year ?: "—"} · ${release.type?.value ?: "TV"} · ${release.ageRating.label}", color = TextSecondary, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (release.genres.isNotEmpty()) Text(release.genres.take(2).joinToString(" · ") { it.name }, color = TextDim, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 3.dp))
             Text(
-                if (hasUpdate) "Вышла новая серия" else if (entry.complete) "Сезон вышел целиком" else "Следующая серия ${entry.next ?: "—"}",
+                statusLabel(entry, detail, hasUpdate, short = false),
                 color = AccentText, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
                 modifier = Modifier.padding(top = 4.dp)
             )
@@ -139,4 +139,19 @@ private fun ScheduleRow(release: Release, entry: ScheduleItem, reminded: Boolean
             }
         }
     }
+}
+
+/**
+ * Строка статуса. Поле «следующая серия» из расписания может отставать от реального списка серий,
+ * поэтому если номер уже не больше последней вышедшей серии, показываем фактическое количество серий.
+ */
+private fun statusLabel(entry: ScheduleItem, detail: Release?, hasUpdate: Boolean, short: Boolean): String {
+    if (hasUpdate) return "Вышла новая серия"
+    if (entry.complete) return if (short) "Сезон целиком" else "Сезон вышел целиком"
+    val released = Rules.releasedEpisodes(detail)
+    val last = released.maxOfOrNull { it.ordinal }
+    val next = entry.next
+    if (next != null && (last == null || next > last)) return if (short) "Далее: $next" else "Следующая серия $next"
+    if (released.isNotEmpty()) return "Вышло серий: ${released.size}"
+    return if (short) "Далее: ${next ?: "—"}" else "Следующая серия ${next ?: "—"}"
 }
