@@ -126,11 +126,14 @@ object Rules {
     }
     /** Canonical order is newest-first. Known local additions keep their position across sync. */
     fun orderFavorites(current: List<Int>, incoming: List<Int>): List<Int> = orderFavorites(current, incoming, emptyList())
-    /** Локальные добавления, которых ещё нет на сервере (pending), остаются первыми; остальное как раньше. */
+    /**
+     * incoming — список с сервера, уже от новых к старым (favorites/releases, CREATED_AT_DESC): он задаёт порядок.
+     * Локальные добавления, которых сервер ещё не знает (pending), остаются сверху.
+     */
     fun orderFavorites(current: List<Int>, incoming: List<Int>, pending: List<Int>): List<Int> {
         val unique = incoming.distinct()
         val localTop = current.distinct().filter { it in pending && it !in unique }
-        return (localTop + unique.filterNot { it in current } + current.filter { it in unique }).distinct()
+        return (localTop + unique).distinct()
     }
     fun displayFavorites(order: List<Int>, newestFirst: Boolean): List<Int> = if (newestFirst) order.distinct() else order.distinct().asReversed()
     /** Вкладки коллекций после закреплённого «Избранного»: сохранённый порядок, затем недостающие, без дублей и чужих ключей. */

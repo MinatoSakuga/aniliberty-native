@@ -36,7 +36,7 @@ class RulesTest {
 
     @Test fun syncPreservesKnownLocalAddOrder() {
         val local = listOf(30, 20, 10)
-        val server = listOf(10, 20, 30, 40)
+        val server = listOf(40, 30, 20, 10)
         assertEquals(listOf(40, 30, 20, 10), Rules.orderFavorites(local, server))
     }
 
@@ -60,7 +60,7 @@ class RulesTest {
     }
 
     @Test fun mergeWithoutServerOrderPreservesKnownAndPrependsUnknown() {
-        assertEquals(listOf(40, 30, 20, 10), Rules.orderFavorites(listOf(30, 20, 10), listOf(10, 20, 30, 40)))
+        assertEquals(listOf(40, 30, 20, 10), Rules.orderFavorites(listOf(30, 20, 10), listOf(40, 30, 20, 10)))
     }
 
     @Test fun collectionTabsKeepSavedOrderAppendMissingAndDropUnknown() {

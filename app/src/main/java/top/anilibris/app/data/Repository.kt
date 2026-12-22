@@ -194,7 +194,7 @@ class Repository(val context: Context, val api: AniLibrisApi, val store: LocalSt
         updateLibrary { val next = if (add) listOf(id) + current.filterNot { it == id } else current - id; it.copy(collections = it.collections + ("favorite" to next), favoriteOrder = next, pendingFavorites = if (add) (it.pendingFavorites - id) + id else it.pendingFavorites - id) }
         if (!loggedIn) { message(if (add) "Добавлено в избранное" else "Убрано из избранного"); return }
         scope.launch {
-            try { val auth = authorization ?: return@launch; val ids = if (add) api.addFavorite(auth, listOf(ReleaseId(id))) else api.removeFavorite(auth, listOf(ReleaseId(id))); libraryMutex.withLock { updateLibrary { val ordered = Rules.orderFavorites(it.favoriteOrder.ifEmpty { it.collections["favorite"].orEmpty() }, ids, it.pendingFavorites); it.copy(collections = it.collections + ("favorite" to ordered), favoriteOrder = ordered, pendingFavorites = it.pendingFavorites.filterNot { p -> p in ids }) } } }
+            try { val auth = authorization ?: return@launch; if (add) api.addFavorite(auth, listOf(ReleaseId(id))) else api.removeFavorite(auth, listOf(ReleaseId(id))); libraryMutex.withLock { updateLibrary { val ordered = it.favoriteOrder.ifEmpty { it.collections["favorite"].orEmpty() }.distinct(); it.copy(collections = it.collections + ("favorite" to ordered), favoriteOrder = ordered, pendingFavorites = it.pendingFavorites - id) } }; syncAccount(setOf("favorites")) }
             catch (e: Exception) { if (loggedIn) { _library.value = before; store.saveLibrary(true, before); message("Не удалось сохранить избранное. Повторим при синхронизации.") }; syncAccount(setOf("favorites")) }
         }
     }
@@ -273,7 +273,7 @@ class Repository(val context: Context, val api: AniLibrisApi, val store: LocalSt
                 libraryMutex.withLock { updateLibrary { val result = Rules.orderFavorites(it.favoriteOrder.ifEmpty { it.collections["favorite"].orEmpty() }, ordered, it.pendingFavorites); it.copy(collections = it.collections + ("favorite" to result), favoriteOrder = result, pendingFavorites = it.pendingFavorites.filterNot { p -> p in ordered }) } }
                 ids += ordered
             } catch (e: Exception) {
-                try { val result = retry { api.favoriteIds(authorization!!) }; libraryMutex.withLock { updateLibrary { val ordered = Rules.orderFavorites(it.favoriteOrder.ifEmpty { it.collections["favorite"].orEmpty() }, result, it.pendingFavorites); it.copy(collections = it.collections + ("favorite" to ordered), favoriteOrder = ordered) } }; ids += result } catch (fallback: Exception) { failed += "favorites" }
+                try { val result = retry { api.favoriteIds(authorization!!) }; libraryMutex.withLock { updateLibrary { val ordered = Rules.orderFavorites(it.favoriteOrder.ifEmpty { it.collections["favorite"].orEmpty() }, result.asReversed(), it.pendingFavorites); it.copy(collections = it.collections + ("favorite" to ordered), favoriteOrder = ordered) } }; ids += result } catch (fallback: Exception) { failed += "favorites" }
             } })
             if ("collections" in sections) jobs.add(async { try { val result = retry { api.collectionIds(authorization!!) }; applyCollections(result); ids += Rules.parseCollections(result).values.flatten() } catch (e: Exception) { failed += "collections" } })
             if ("history" in sections) jobs.add(async { try {
