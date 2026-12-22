@@ -51,7 +51,6 @@ import top.anilibris.app.data.*
                 Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = .35f), Color.Transparent, Bg))))
                 Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                     IconButton(onClick = vm::closeDetail, modifier = Modifier.background(Color.Black.copy(alpha = .35f), RoundedCornerShape(12.dp))) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Назад", tint = Color.White) }
-                    IconButton(onClick = { vm.repo.toggleFavorite(id) }, modifier = Modifier.background(Color.Black.copy(alpha = .35f), RoundedCornerShape(12.dp))) { Icon(if (favorite) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder, "Избранное", tint = if (favorite) MaterialTheme.colorScheme.primary else Color.White) }
                 }
             }
             Column(Modifier.padding(horizontal = 22.dp)) {
@@ -69,7 +68,9 @@ import top.anilibris.app.data.*
                 }
                 if (updates.containsKey(id)) Text("Вышла новая серия ${updates[id]?.ordinal?.toInt() ?: ""}. Уже можно смотреть.", color = AccentText, fontSize = 11.sp, modifier = Modifier.padding(top = 8.dp))
                 Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    FavoriteHeart(favorite, { vm.repo.toggleFavorite(id) })
                     CapsuleButton("Все серии · ${episodes.size}", Modifier.weight(1f), filled = false, icon = Icons.Rounded.VideoLibrary) { vm.openEpisodes(id) }
+                    release.favoritesCount?.let { Text(formatCount(it), color = TextSecondary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1) }
                     NotificationBell(reminded, updates.containsKey(id), { vm.repo.toggleReminder(id) })
                 }
             }
@@ -170,3 +171,6 @@ import top.anilibris.app.data.*
     }
 }
 @Composable private fun InfoLine(label: String, value: String) { Row(Modifier.fillMaxWidth().padding(vertical = 7.dp)) { Text(label, color = TextSecondary, fontSize = 11.sp, modifier = Modifier.weight(1f)); Text(value, fontSize = 11.sp, fontWeight = FontWeight.SemiBold) } }
+
+/** 1234 → «1 234». */
+fun formatCount(n: Int): String = "%,d".format(n).replace(',', ' ')

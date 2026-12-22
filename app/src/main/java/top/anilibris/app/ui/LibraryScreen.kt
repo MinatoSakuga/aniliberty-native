@@ -148,7 +148,7 @@ private fun LibraryTabs(
             }
         ) {
             Row(Modifier.padding(horizontal = 12.dp).fillMaxHeight(), verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Rounded.Bookmark, null, Modifier.size(14.dp), tint = if (favoriteSelected) MaterialTheme.colorScheme.primary else TextSecondary)
+                Icon(Icons.Rounded.Favorite, null, Modifier.size(14.dp), tint = if (favoriteSelected) MaterialTheme.colorScheme.primary else TextSecondary)
                 Text(" Избранное", fontSize = 10.sp, fontWeight = FontWeight.SemiBold, color = if (favoriteSelected) MaterialTheme.colorScheme.primary else TextPrimary, maxLines = 1)
                 Text(" $favoriteCount", fontSize = 9.sp, color = TextSecondary)
                 if (favoriteSelected) Icon(if (favoritesNewestFirst) Icons.Rounded.ArrowDownward else Icons.Rounded.ArrowUpward, null, Modifier.size(12.dp).padding(start = 2.dp), tint = AccentText)

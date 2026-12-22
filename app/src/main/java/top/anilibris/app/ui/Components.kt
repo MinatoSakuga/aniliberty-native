@@ -1,4 +1,8 @@
 package top.anilibris.app.ui
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.ui.unit.Dp
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.FavoriteBorder
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -287,9 +291,7 @@ private fun CardInfo(release: Release, episodes: Int, favorite: Boolean, onEpiso
                 Icon(Icons.Rounded.VideoLibrary, null, Modifier.size(13.dp)); Spacer(Modifier.width(5.dp)); Text((if (episodes > 0) "Все $episodes" else "Серии").uppercase(), fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.4.sp)
             }
             Spacer(Modifier.weight(1f))
-            IconButton(onClick = onFavorite, modifier = Modifier.size(30.dp)) {
-                Icon(if (favorite) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder, "Избранное", Modifier.size(17.dp), tint = if (favorite) MaterialTheme.colorScheme.primary else TextSecondary)
-            }
+            FavoriteHeart(favorite, onFavorite, size = 30.dp, iconSize = 16.dp)
         }
     }
 }
@@ -355,8 +357,8 @@ fun AppFooter() {
 
 /** Колокольчик в кружке-панельке. Акцентный, когда уведомления включены; точка — когда вышла новая серия. */
 @Composable
-fun NotificationBell(reminded: Boolean, hasUpdate: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier.size(52.dp)) {
-    Box(modifier) {
+fun NotificationBell(reminded: Boolean, hasUpdate: Boolean, onClick: () -> Unit, size: Dp = 52.dp) {
+    Box(Modifier.requiredSize(size)) {
         Panel(Modifier.fillMaxSize().pressTap(onClick = onClick), shape = CircleShape) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Icon(
@@ -373,6 +375,21 @@ fun NotificationBell(reminded: Boolean, hasUpdate: Boolean, onClick: () -> Unit,
             contentColor = MaterialTheme.colorScheme.onPrimary,
             modifier = Modifier.align(Alignment.TopEnd).size(15.dp)
         ) { Box(contentAlignment = Alignment.Center) { Icon(Icons.Rounded.Check, "Вышла новая серия", Modifier.size(10.dp)) } }
+    }
+}
+
+/** Кнопка-лайк в кружке-панельке: сердце, заполненное и акцентное, когда тайтл в избранном. */
+@Composable
+fun FavoriteHeart(favorite: Boolean, onClick: () -> Unit, size: Dp = 52.dp, iconSize: Dp = 22.dp) {
+    Panel(Modifier.requiredSize(size).pressTap(onClick = onClick), shape = CircleShape) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Icon(
+                if (favorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                if (favorite) "Убрать из избранного" else "Добавить в избранное",
+                Modifier.size(iconSize),
+                tint = if (favorite) MaterialTheme.colorScheme.primary else TextSecondary
+            )
+        }
     }
 }
 

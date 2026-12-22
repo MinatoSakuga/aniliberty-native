@@ -106,7 +106,7 @@ private fun ScheduleTile(release: Release, entry: ScheduleItem, reminded: Boolea
                 modifier = Modifier.clickable { vm.openEpisodes(release.id) }.padding(end = 6.dp)
             )
             Spacer(Modifier.weight(1f))
-            NotificationBell(reminded, hasUpdate, { vm.repo.toggleReminder(release.id) }, Modifier.size(34.dp))
+            NotificationBell(reminded, hasUpdate, { vm.repo.toggleReminder(release.id) }, size = 34.dp)
         }
     }
 }
@@ -135,7 +135,7 @@ private fun ScheduleRow(release: Release, entry: ScheduleItem, reminded: Boolean
                     Icon(Icons.Rounded.VideoLibrary, null, Modifier.size(13.dp)); Spacer(Modifier.width(5.dp)); Text((if (Rules.releasedEpisodes(detail).isNotEmpty()) "Все ${Rules.releasedEpisodes(detail).size} серии" else "Серии").uppercase(), fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.4.sp)
                 }
                 Spacer(Modifier.weight(1f))
-                NotificationBell(reminded, hasUpdate, { vm.repo.toggleReminder(release.id) }, Modifier.size(34.dp))
+                NotificationBell(reminded, hasUpdate, { vm.repo.toggleReminder(release.id) }, size = 34.dp)
             }
         }
     }

@@ -225,7 +225,7 @@ private fun NativeBottomBar(screen: Screen, hazeState: HazeState, searching: Boo
     val items = listOf(
         Triple(Screen.CATALOG, "Каталог", Icons.Rounded.VideoLibrary),
         Triple(Screen.SCHEDULE, "Расписание", Icons.Rounded.CalendarMonth),
-        Triple(Screen.LIBRARY, "Избранное", Icons.Rounded.Bookmark),
+        Triple(Screen.LIBRARY, "Избранное", Icons.Rounded.Favorite),
         Triple(Screen.SETTINGS, "Настройки", Icons.Rounded.Settings)
     )
     val haptic = LocalHapticFeedback.current
