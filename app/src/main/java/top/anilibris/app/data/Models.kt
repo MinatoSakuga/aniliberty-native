@@ -87,7 +87,9 @@ import kotlinx.serialization.json.JsonArray
     val history: Map<String, WatchEntry> = emptyMap(),
     val reminders: List<Int> = emptyList(),
     val searches: List<String> = emptyList(),
-    val favoriteOrder: List<Int> = emptyList()
+    val favoriteOrder: List<Int> = emptyList(),
+    /** Добавления в избранное, которые сервер ещё не подтвердил: при синхронизации остаются сверху. */
+    val pendingFavorites: List<Int> = emptyList()
 )
 enum class CollectionKind(val key: String, val api: String, val title: String) {
     WATCHING("watching", "WATCHING", "Смотрю"), PLANNED("planned", "PLANNED", "В планах"), WATCHED("watched", "WATCHED", "Просмотрено"), FAVORITE("favorite", "", "Избранное"), POSTPONED("postponed", "POSTPONED", "Отложено"), ABANDONED("abandoned", "ABANDONED", "Брошено");
@@ -123,9 +125,12 @@ object Rules {
         return result
     }
     /** Canonical order is newest-first. Known local additions keep their position across sync. */
-    fun orderFavorites(current: List<Int>, incoming: List<Int>): List<Int> {
+    fun orderFavorites(current: List<Int>, incoming: List<Int>): List<Int> = orderFavorites(current, incoming, emptyList())
+    /** Локальные добавления, которых ещё нет на сервере (pending), остаются первыми; остальное как раньше. */
+    fun orderFavorites(current: List<Int>, incoming: List<Int>, pending: List<Int>): List<Int> {
         val unique = incoming.distinct()
-        return unique.filterNot { it in current } + current.filter { it in unique }
+        val localTop = current.distinct().filter { it in pending && it !in unique }
+        return (localTop + unique.filterNot { it in current } + current.filter { it in unique }).distinct()
     }
     fun displayFavorites(order: List<Int>, newestFirst: Boolean): List<Int> = if (newestFirst) order.distinct() else order.distinct().asReversed()
     /** Вкладки коллекций после закреплённого «Избранного»: сохранённый порядок, затем недостающие, без дублей и чужих ключей. */

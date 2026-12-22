@@ -40,6 +40,13 @@ class RulesTest {
         assertEquals(listOf(40, 30, 20, 10), Rules.orderFavorites(local, server))
     }
 
+    @Test fun pendingLocalAddStaysOnTopDuringSync() {
+        // Добавили аниме локально, сервер ещё не знает о нём: после синхронизации оно остаётся первым.
+        assertEquals(listOf(50, 10, 20, 30), Rules.orderFavorites(listOf(50), listOf(10, 20, 30), listOf(50)))
+        // Когда сервер подтвердил добавление, порядок берётся как обычно.
+        assertEquals(listOf(50, 10, 20, 30), Rules.orderFavorites(listOf(50, 10, 20, 30), listOf(50, 10, 20, 30), listOf(50)))
+    }
+
     @Test fun favoriteDisplayDirectionTogglesAndPersists() {
         val order = listOf(30, 20, 10)
         assertEquals(listOf(30, 20, 10), Rules.displayFavorites(order, newestFirst = true))
