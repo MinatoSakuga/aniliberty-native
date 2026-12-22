@@ -62,11 +62,13 @@ import top.anilibris.app.data.*
             Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                     CapsuleButton("Смотреть", Modifier.weight(1f), icon = Icons.Rounded.PlayArrow) { vm.openEpisodes(id) }
-                    CapsuleButton(kind?.title ?: "В коллекцию", Modifier.weight(1.25f), filled = false, icon = if (kind != null) Icons.Rounded.Check else Icons.Rounded.Add) { vm.openCollection(id) }
-                    NotificationBell(reminded, updates.containsKey(id), { vm.repo.toggleReminder(id) })
+                    CapsuleButton(kind?.title ?: "В коллекцию", Modifier.weight(1f), filled = false, icon = if (kind != null) Icons.Rounded.Check else Icons.Rounded.Add) { vm.openCollection(id) }
                 }
                 if (updates.containsKey(id)) Text("Вышла новая серия ${updates[id]?.ordinal?.toInt() ?: ""}. Уже можно смотреть.", color = AccentText, fontSize = 11.sp, modifier = Modifier.padding(top = 8.dp))
-                CapsuleButton("Все серии · ${episodes.size}", Modifier.fillMaxWidth().padding(top = 10.dp), filled = false, icon = Icons.Rounded.VideoLibrary) { vm.openEpisodes(id) }
+                Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    CapsuleButton("Все серии · ${episodes.size}", Modifier.weight(1f), filled = false, icon = Icons.Rounded.VideoLibrary) { vm.openEpisodes(id) }
+                    NotificationBell(reminded, updates.containsKey(id), { vm.repo.toggleReminder(id) })
+                }
             }
             }
         }

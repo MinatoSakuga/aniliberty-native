@@ -15,6 +15,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -126,10 +127,26 @@ fun OfflineList(titles: List<OfflineTitle>, modifier: Modifier = Modifier.fillMa
 
 @Composable
 fun OfflineTitlePage(title: OfflineTitle, vm: MainViewModel, onBack: () -> Unit) {
+    val sorted = title.episodes.sortedBy { it.episode.ordinal }
+    // Первая серия, которую ещё не досмотрели; если всё досмотрено — первая.
+    val next = sorted.firstOrNull { !Rules.watched(vm.repo.entry(title.releaseId, it.episode.ordinal)) } ?: sorted.firstOrNull()
     Column(Modifier.fillMaxSize()) {
         NativeBack(title.release?.name?.main ?: "Без названия", onBack = onBack)
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
-            items(title.episodes, key = { it.episode.ordinal }) { saved: OfflineEpisode ->
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 22.dp, end = 22.dp, bottom = 24.dp)) {
+            item {
+                Panel(Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
+                    Column {
+                        Artwork(imageUrl(title.release?.poster), R.drawable.ic_brand, Modifier.fillMaxWidth().height(170.dp))
+                        Column(Modifier.padding(16.dp)) {
+                            Text("Скачано серий: ${sorted.size}", color = TextSecondary, fontSize = 12.sp)
+                            CapsuleButton(
+                                "Смотреть", Modifier.fillMaxWidth().padding(top = 12.dp), icon = Icons.Rounded.PlayArrow
+                            ) { next?.let { vm.openOfflinePlayer(title.releaseId, it.episode.ordinal) } }
+                        }
+                    }
+                }
+            }
+            items(sorted, key = { it.episode.ordinal }) { saved: OfflineEpisode ->
                 val entry = vm.repo.entry(title.releaseId, saved.episode.ordinal)
                 EpisodeRow(
                     releaseId = title.releaseId,

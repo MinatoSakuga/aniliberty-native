@@ -390,7 +390,7 @@ fun CapsuleButton(text: String, modifier: Modifier = Modifier, filled: Boolean =
         if (enabled) shaped.pressTap(onClick = onClick) else shaped,
         contentAlignment = Alignment.Center
     ) {
-        Row(Modifier.padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             if (icon != null) { Icon(icon, null, Modifier.size(18.dp), tint = fg); Spacer(Modifier.width(7.dp)) }
             Text(text.uppercase(), color = fg, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.7.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
         }
