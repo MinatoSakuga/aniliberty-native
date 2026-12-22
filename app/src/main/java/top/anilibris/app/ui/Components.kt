@@ -32,6 +32,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.draw.alpha
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
@@ -181,25 +182,13 @@ fun AppChip(text: String, selected: Boolean = false, modifier: Modifier = Modifi
 }
 
 @Composable
-fun AppButton(text: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
-    val interaction = remember { MutableInteractionSource() }
-    Surface(onClick = onClick, enabled = enabled, shape = FlatShape, color = AccentText, contentColor = MaterialTheme.colorScheme.onPrimary, modifier = modifier.height(46.dp).pressScale(interaction), interactionSource = interaction) {
-        Box(Modifier.fillMaxWidth().padding(horizontal = 18.dp), contentAlignment = Alignment.Center) {
-            Text(text.uppercase(), fontSize = 12.5.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp, maxLines = 1)
-        }
-    }
-}
+fun AppButton(text: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) =
+    CapsuleButton(text, modifier, filled = true, enabled = enabled, onClick = onClick)
 
-/** Вторичная кнопка: сплошная тёмная, без обводки и теней. */
+/** Вторичная кнопка: белая капсула, как у остальных кнопок приложения. */
 @Composable
-fun AppGhostButton(text: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
-    val interaction = remember { MutableInteractionSource() }
-    Surface(onClick = onClick, enabled = enabled, shape = FlatShape, color = SurfaceHigh, contentColor = TextPrimary, modifier = modifier.height(46.dp).pressScale(interaction), interactionSource = interaction) {
-        Box(Modifier.fillMaxWidth().padding(horizontal = 18.dp), contentAlignment = Alignment.Center) {
-            Text(text.uppercase(), fontSize = 12.5.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp, maxLines = 1)
-        }
-    }
-}
+fun AppGhostButton(text: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) =
+    CapsuleButton(text, modifier, filled = false, enabled = enabled, onClick = onClick)
 
 /** Шапка «логотип + AniLibris + аватар»: одна панелька, которая по тапу на аватар разворачивается вниз, как спойлер. */
 @Composable
@@ -364,35 +353,48 @@ fun AppFooter() {
     }
 }
 
+/** Колокольчик в кружке-панельке. Акцентный, когда уведомления включены; точка — когда вышла новая серия. */
 @Composable
-fun NotificationBell(reminded: Boolean, hasUpdate: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun NotificationBell(reminded: Boolean, hasUpdate: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier.size(52.dp)) {
     Box(modifier) {
-        IconButton(onClick = onClick) {
-            Icon(if (reminded) Icons.Rounded.NotificationsActive else Icons.Rounded.NotificationsNone, if (reminded) "Уведомления включены" else "Включить уведомления", tint = if (reminded) MaterialTheme.colorScheme.primary else TextSecondary)
+        Panel(Modifier.fillMaxSize().pressTap(onClick = onClick), shape = CircleShape) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Icon(
+                    if (reminded) Icons.Rounded.NotificationsActive else Icons.Rounded.NotificationsNone,
+                    if (reminded) "Уведомления включены" else "Включить уведомления",
+                    Modifier.size(22.dp),
+                    tint = if (reminded) MaterialTheme.colorScheme.primary else TextSecondary
+                )
+            }
         }
         if (hasUpdate) Surface(
             shape = CircleShape,
             color = AccentText,
             contentColor = MaterialTheme.colorScheme.onPrimary,
-            modifier = Modifier.align(Alignment.TopEnd).padding(top = 4.dp, end = 4.dp).size(15.dp)
+            modifier = Modifier.align(Alignment.TopEnd).size(15.dp)
         ) { Box(contentAlignment = Alignment.Center) { Icon(Icons.Rounded.Check, "Вышла новая серия", Modifier.size(10.dp)) } }
     }
 }
 
-/** Кнопка-капсула в стиле панелек: заполненная (акцент) или белая панелька. */
+/** Кнопка-капсула в стиле панелек: заполненная (акцент) или белая панелька, опционально с иконкой. */
 @Composable
-fun CapsuleButton(text: String, modifier: Modifier = Modifier, filled: Boolean = true, onClick: () -> Unit) {
+fun CapsuleButton(text: String, modifier: Modifier = Modifier, filled: Boolean = true, icon: ImageVector? = null, enabled: Boolean = true, onClick: () -> Unit) {
     val capsule = RoundedCornerShape(50)
     val bg = if (filled) MaterialTheme.colorScheme.primary else LocalAppPalette.current.surface
     val fg = if (filled) MaterialTheme.colorScheme.onPrimary else TextPrimary
+    val shaped = modifier.height(52.dp).then(
+        if (enabled) Modifier.shadow(if (filled) 14.dp else 18.dp, capsule, clip = false, ambientColor = Color.Black.copy(alpha = .34f), spotColor = Color.Black.copy(alpha = .44f))
+        else Modifier.alpha(.4f)
+    ).clip(capsule).background(bg)
     Box(
-        modifier.height(52.dp)
-            .shadow(if (filled) 14.dp else 18.dp, capsule, clip = false, ambientColor = Color.Black.copy(alpha = .34f), spotColor = Color.Black.copy(alpha = .44f))
-            .clip(capsule)
-            .background(bg)
-            .pressTap(onClick = onClick),
+        if (enabled) shaped.pressTap(onClick = onClick) else shaped,
         contentAlignment = Alignment.Center
-    ) { Text(text.uppercase(), color = fg, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp) }
+    ) {
+        Row(Modifier.padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (icon != null) { Icon(icon, null, Modifier.size(18.dp), tint = fg); Spacer(Modifier.width(7.dp)) }
+            Text(text.uppercase(), color = fg, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.7.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+        }
+    }
 }
 
 /** Сегментированный переключатель внутри панельки: скользящий акцентный сегмент. */

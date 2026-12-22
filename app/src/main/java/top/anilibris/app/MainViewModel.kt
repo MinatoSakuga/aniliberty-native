@@ -13,7 +13,7 @@ import top.anilibris.app.data.*
 import top.anilibris.app.notifications.EpisodeNotifications
 import java.io.File
 
-enum class Screen { CATALOG, LIBRARY, SCHEDULE, SEARCH, SETTINGS, HISTORY }
+enum class Screen { CATALOG, LIBRARY, SCHEDULE, SEARCH, SETTINGS, HISTORY, DOWNLOADS }
 class MainViewModel(application: Application) : AndroidViewModel(application) {
     val repository = (application as AniLibrisApplication).container.repository
     val repo get() = repository
@@ -51,7 +51,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             override fun onLost(network: android.net.Network) { _offline.value = !hasInternet() }
         })
     }
-    private fun tabOf(s: Screen): Screen = when (s) { Screen.SEARCH -> lastTab; Screen.HISTORY -> Screen.SETTINGS; else -> s }
+    private fun tabOf(s: Screen): Screen = when (s) { Screen.SEARCH -> lastTab; Screen.HISTORY, Screen.DOWNLOADS -> Screen.SETTINGS; else -> s }
     /** Переключение вкладки нижней панели. Тап по активной вкладке — возврат к её корню. */
     fun switchTab(target: Screen) {
         val current = tabOf(_screen.value)
@@ -123,9 +123,16 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun dismissLogin() { repo.cancelAuth(); _loginVisible.value = false }
     fun onLoggedIn() { _loginVisible.value = false; repo.message("Вы вошли в AniLibris") }
     fun login(login: String, password: String) = viewModelScope.launch { runCatching { repo.login(login, password) }.onSuccess { onLoggedIn() } }
+    /** Серия скачана и готова к просмотру без сети. Живое состояние загрузчика главнее записи на диске. */
+    fun isDownloaded(releaseId: Int, ordinal: Double): Boolean {
+        val live = top.anilibris.app.download.Downloads.state.value[top.anilibris.app.download.Downloads.key(releaseId, ordinal)]
+        if (live != null) return live.done
+        return top.anilibris.app.download.OfflineStore.load(getApplication(), releaseId)?.episodes
+            ?.any { it.episode.ordinal == ordinal && it.completed } == true
+    }
     fun openPlayer(id: Int, ordinal: Double) {
-        // Без сети играем только скачанную копию: в сеть не ходим.
-        if (offline.value) { _episodeSheet.value = null; openOfflinePlayer(id, ordinal); return }
+        // Без сети или если серия скачана — играем локальную копию: в сеть не ходим и трафик не тратим.
+        if (offline.value || isDownloaded(id, ordinal)) { _episodeSheet.value = null; openOfflinePlayer(id, ordinal); return }
         playerJob?.cancel(); _playerLoading.value = true
         playerJob = viewModelScope.launch {
             try { _player.value = repo.playable(id, ordinal); _episodeSheet.value = null }
@@ -171,8 +178,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         else repo.episodes(releaseId)
 
     fun openOfflinePlayer(releaseId: Int, ordinal: Double) {
-        val saved = top.anilibris.app.download.OfflineStore.load(getApplication(), releaseId)?.episodes?.firstOrNull { it.episode.ordinal == ordinal && it.completed }
-        if (saved == null) { repo.message("Эта серия не скачана"); return }
+        val saved = top.anilibris.app.download.OfflineStore.load(getApplication(), releaseId)?.episodes?.firstOrNull { it.episode.ordinal == ordinal }
+        if (saved == null || !isDownloaded(releaseId, ordinal)) { repo.message("Эта серия не скачана"); return }
         // Оставляем только скачанное качество, чтобы плеер взял именно его.
         val base = saved.episode.copy(hls480 = null, hls720 = null, hls1080 = null)
         val episode = when (saved.quality) { 1080 -> base.copy(hls1080 = saved.url); 480 -> base.copy(hls480 = saved.url); else -> base.copy(hls720 = saved.url) }
@@ -181,6 +188,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         _player.value = PlayerRequest(releaseId, episode, resume)
     }
     fun removeDownload(releaseId: Int, ordinal: Double) = top.anilibris.app.download.Downloads.remove(releaseId, ordinal)
+    /** Удаляет все скачанные серии тайтла с телефона. Онлайн-просмотр не меняется. */
+    fun removeDownloadedTitle(releaseId: Int) { top.anilibris.app.download.Downloads.removeTitle(releaseId); repo.message("Сохранённое удалено") }
     fun closePlayer() { playerJob?.cancel(); _player.value = null; viewModelScope.launch { repo.flushProgress() } }
     fun stepEpisode(direction: Int) {
         val current = _player.value ?: return; val episodes = playerEpisodes(current.releaseId); val index = episodes.indexOfFirst { it.ordinal == current.episode.ordinal }; val next = episodes.getOrNull(index + direction) ?: return

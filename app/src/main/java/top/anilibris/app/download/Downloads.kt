@@ -142,6 +142,20 @@ object Downloads {
         publish()
     }
 
+    /** Удаляет все скачанные серии тайтла: файлы загрузчика и запись офлайн-режима. */
+    fun removeTitle(releaseId: Int) {
+        val prefix = "$releaseId:"
+        val ids = (known.keys.toList() + downloadManager.currentDownloads.map { it.request.id })
+            .filter { it.startsWith(prefix) }.distinct()
+        ids.forEach { id ->
+            DownloadService.sendRemoveDownload(appContext, AniDownloadService::class.java, id, false)
+            known.remove(id)
+            percents.remove(id)
+        }
+        OfflineStore.delete(appContext, releaseId)
+        publish()
+    }
+
     /** Запоминает состояние из события загрузчика. Завершённость сохраняем на диск. */
     private fun remember(download: Download) {
         val id = download.request.id

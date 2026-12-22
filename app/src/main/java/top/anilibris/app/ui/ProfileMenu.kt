@@ -69,9 +69,10 @@ fun ProfileMenu(vm: MainViewModel) {
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     CapsuleButton("История", Modifier.weight(1f), filled = false) { vm.navigate(Screen.HISTORY) }
-                    if (profile != null) CapsuleButton("Выйти", Modifier.weight(1f), filled = false) { confirmLogout = true }
-                    else CapsuleButton("Войти", Modifier.weight(1f)) { vm.dismissAccount(); vm.openLogin() }
+                    CapsuleButton("Скачанное", Modifier.weight(1f), filled = false) { vm.navigate(Screen.DOWNLOADS) }
                 }
+                if (profile != null) CapsuleButton("Выйти", Modifier.fillMaxWidth(), filled = false) { confirmLogout = true }
+                else CapsuleButton("Войти", Modifier.fillMaxWidth()) { vm.dismissAccount(); vm.openLogin() }
             }
         }
     }

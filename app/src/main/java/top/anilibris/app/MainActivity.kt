@@ -139,6 +139,7 @@ private fun AppRoot(vm: MainViewModel, incoming: MutableStateFlow<Int?>) {
                     Screen.SETTINGS -> SettingsScreen(vm)
                     Screen.SEARCH -> SearchScreen(vm)
                     Screen.HISTORY -> HistoryScreen(vm)
+                    Screen.DOWNLOADS -> DownloadsScreen(vm)
                 }
             }
         }
@@ -255,7 +256,7 @@ private fun NativeBottomBar(screen: Screen, hazeState: HazeState, searching: Boo
             ) {
                 items.forEachIndexed { index, (target, label, icon) ->
                     if (index > 0) Spacer(Modifier.weight(1f, fill = true))
-                    val selected = screen == target || (target == Screen.CATALOG && screen == Screen.SEARCH) || (target == Screen.SETTINGS && screen == Screen.HISTORY)
+                    val selected = screen == target || (target == Screen.CATALOG && screen == Screen.SEARCH) || (target == Screen.SETTINGS && (screen == Screen.HISTORY || screen == Screen.DOWNLOADS))
                     NavPillItem(selected, label, icon) {
                         if (!selected) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         navigate(target)

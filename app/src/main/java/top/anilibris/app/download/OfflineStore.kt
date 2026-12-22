@@ -33,6 +33,9 @@ object OfflineStore {
         runCatching { file(context, releaseId).writeText(Network.json.encodeToString(title.copy(episodes = episodes))) }
     }
 
+    /** Удаляет запись тайтла целиком (вместе со всеми скачанными сериями этого тайтла на диске загрузок). */
+    fun delete(context: Context, releaseId: Int) { runCatching { file(context, releaseId).delete() } }
+
     /** Запоминает скачанную серию вместе с данными тайтла, чтобы открыть её без сети. */
     fun record(context: Context, releaseId: Int, release: Release?, episode: OfflineEpisode) {
         val previous = load(context, releaseId)

@@ -61,12 +61,12 @@ import top.anilibris.app.data.*
             Panel(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 8.dp)) {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Button(onClick = { vm.openEpisodes(id) }, modifier = Modifier.weight(1f).height(46.dp), shape = RoundedCornerShape(13.dp), contentPadding = PaddingValues(horizontal = 8.dp)) { Icon(Icons.Rounded.PlayArrow, null, Modifier.size(18.dp)); Text("СМОТРЕТЬ", fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.7.sp, maxLines = 1, softWrap = false, modifier = Modifier.padding(start = 5.dp)) }
-                    OutlinedButton(onClick = { vm.openCollection(id) }, modifier = Modifier.weight(1f).height(46.dp), shape = RoundedCornerShape(13.dp), contentPadding = PaddingValues(horizontal = 8.dp)) { Icon(if (kind != null) Icons.Rounded.Check else Icons.Rounded.Add, null, Modifier.size(16.dp)); Text((kind?.title ?: "В коллекцию").uppercase(), fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.5.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 5.dp)) }
-                    NotificationBell(reminded, updates.containsKey(id), { vm.repo.toggleReminder(id) }, Modifier.size(42.dp))
+                    CapsuleButton("Смотреть", Modifier.weight(1f), icon = Icons.Rounded.PlayArrow) { vm.openEpisodes(id) }
+                    CapsuleButton(kind?.title ?: "В коллекцию", Modifier.weight(1.25f), filled = false, icon = if (kind != null) Icons.Rounded.Check else Icons.Rounded.Add) { vm.openCollection(id) }
+                    NotificationBell(reminded, updates.containsKey(id), { vm.repo.toggleReminder(id) })
                 }
                 if (updates.containsKey(id)) Text("Вышла новая серия ${updates[id]?.ordinal?.toInt() ?: ""}. Уже можно смотреть.", color = AccentText, fontSize = 11.sp, modifier = Modifier.padding(top = 8.dp))
-                OutlinedButton(onClick = { vm.openEpisodes(id) }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp), shape = RoundedCornerShape(13.dp)) { Icon(Icons.Rounded.VideoLibrary, null, Modifier.size(18.dp)); Text("  ВСЕ СЕРИИ · ${episodes.size}", fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.7.sp) }
+                CapsuleButton("Все серии · ${episodes.size}", Modifier.fillMaxWidth().padding(top = 10.dp), filled = false, icon = Icons.Rounded.VideoLibrary) { vm.openEpisodes(id) }
             }
             }
         }

@@ -7,6 +7,8 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -34,6 +36,7 @@ import top.anilibris.app.download.Downloads
 import top.anilibris.app.download.OfflineEpisode
 import top.anilibris.app.download.OfflineStore
 import top.anilibris.app.download.OfflineTitle
+import top.anilibris.app.download.DownloadInfo
 
 /** Офлайн-режим: только скачанные тайтлы и их скачанные серии. Без вкладок и нижней панели. */
 @Composable
@@ -43,14 +46,8 @@ fun OfflineShell(vm: MainViewModel) {
     var openId by rememberSaveable { mutableStateOf<Int?>(null) }
     BackHandler(enabled = openId != null) { openId = null }
 
-    // Тайтлы с хотя бы одной полностью скачанной серией; серии берём из состояния загрузок.
-    val titles = remember(downloads) {
-        OfflineStore.all(context).mapNotNull { title ->
-            // Живое состояние загрузчика главнее сохранённой отметки.
-            val done = title.episodes.filter { (downloads[Downloads.key(title.releaseId, it.episode.ordinal)]?.let { d -> d.done } ?: it.completed) }
-            if (done.isEmpty()) null else title.copy(episodes = done)
-        }.sortedBy { it.release?.name?.main.orEmpty() }
-    }
+    var toDelete by remember { mutableStateOf<OfflineTitle?>(null) }
+    val titles = remember(downloads) { downloadedTitles(context, downloads) }
     val current = openId?.let { wanted -> titles.firstOrNull { it.releaseId == wanted } }
 
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
@@ -71,14 +68,29 @@ fun OfflineShell(vm: MainViewModel) {
             modifier = Modifier.fillMaxSize(),
             label = "offlinePage"
         ) { page ->
-            if (page == null) OfflineList(titles) { openId = it }
+            if (page == null) OfflineList(titles, onLong = { toDelete = it }) { openId = it }
             else OfflineTitlePage(page, vm) { openId = null }
         }
     }
+    toDelete?.let { title ->
+        DeleteDownloadsDialog(
+            title = title.release?.name?.main ?: "Без названия",
+            onConfirm = { vm.removeDownloadedTitle(title.releaseId); toDelete = null },
+            onDismiss = { toDelete = null }
+        )
+    }
 }
 
+/** Тайтлы с хотя бы одной полностью скачанной серией. Живое состояние загрузчика главнее сохранённой отметки. */
+fun downloadedTitles(context: android.content.Context, downloads: Map<String, DownloadInfo>): List<OfflineTitle> =
+    OfflineStore.all(context).mapNotNull { title ->
+        val done = title.episodes.filter { downloads[Downloads.key(title.releaseId, it.episode.ordinal)]?.done ?: it.completed }
+        if (done.isEmpty()) null else title.copy(episodes = done)
+    }.sortedBy { it.release?.name?.main.orEmpty() }
+
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
-private fun OfflineList(titles: List<OfflineTitle>, onOpen: (Int) -> Unit) {
+fun OfflineList(titles: List<OfflineTitle>, modifier: Modifier = Modifier.fillMaxSize(), onLong: (OfflineTitle) -> Unit = {}, onOpen: (Int) -> Unit) {
     if (titles.isEmpty()) {
         Panel(Modifier.fillMaxWidth().padding(top = 8.dp)) {
             Column(Modifier.padding(20.dp)) {
@@ -88,10 +100,16 @@ private fun OfflineList(titles: List<OfflineTitle>, onOpen: (Int) -> Unit) {
         }
         return
     }
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
+    LazyColumn(modifier, contentPadding = PaddingValues(bottom = 24.dp)) {
         items(titles, key = { it.releaseId }) { title ->
-            Panel(Modifier.fillMaxWidth().padding(vertical = 5.dp).pressTap { onOpen(title.releaseId) }) {
-                Row(Modifier.fillMaxWidth().padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Panel(Modifier.fillMaxWidth().padding(vertical = 5.dp)) {
+                Row(
+                    Modifier.fillMaxWidth().combinedClickable(
+                        interactionSource = remember { MutableInteractionSource() }, indication = null,
+                        onClick = { onOpen(title.releaseId) }, onLongClick = { onLong(title) }
+                    ).padding(10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     Box(Modifier.size(64.dp, 88.dp).clip(RoundedCornerShape(14.dp))) {
                         Artwork(imageUrl(title.release?.poster), R.drawable.ic_brand, Modifier.fillMaxSize())
                     }
@@ -107,7 +125,7 @@ private fun OfflineList(titles: List<OfflineTitle>, onOpen: (Int) -> Unit) {
 }
 
 @Composable
-private fun OfflineTitlePage(title: OfflineTitle, vm: MainViewModel, onBack: () -> Unit) {
+fun OfflineTitlePage(title: OfflineTitle, vm: MainViewModel, onBack: () -> Unit) {
     Column(Modifier.fillMaxSize()) {
         NativeBack(title.release?.name?.main ?: "Без названия", onBack = onBack)
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
