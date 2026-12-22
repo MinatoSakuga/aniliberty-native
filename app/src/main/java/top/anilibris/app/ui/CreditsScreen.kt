@@ -7,7 +7,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
-import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -39,10 +38,6 @@ private val teamLinks = listOf(
     CreditLink("Поддержать проект", "boosty.to/anilibriatv", "https://boosty.to/anilibriatv", "B", null, BoostyOrange),
 )
 
-private val apiLinks = listOf(
-    CreditLink("Документация API v1", "aniliberty.top/api/docs/v1", "https://aniliberty.top/api/docs/v1", null, Icons.Rounded.Code, Color(0xFF607D8B)),
-)
-
 /** «Права и ссылки»: кто владеет контентом, как он попадает в приложение и где нас найти. */
 @Composable
 fun CreditsScreen(vm: MainViewModel) {
@@ -65,9 +60,6 @@ fun CreditsScreen(vm: MainViewModel) {
 
         item { SectionHeading("Команда и каналы") }
         items(teamLinks) { link -> CreditLinkButton(link) { open(link.url) } }
-
-        item { SectionHeading("Для разработчиков") }
-        items(apiLinks) { link -> CreditLinkButton(link) { open(link.url) } }
 
         item {
             Text(
