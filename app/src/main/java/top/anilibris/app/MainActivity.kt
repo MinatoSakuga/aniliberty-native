@@ -250,7 +250,7 @@ private fun NativeBottomBar(screen: Screen, hazeState: HazeState, searching: Boo
                 Modifier.width(unit).height(56.dp)
                     .shadow(20.dp, pillShape, clip = false, ambientColor = Color.Black.copy(alpha = .40f), spotColor = Color.Black.copy(alpha = .50f))
                     .clip(pillShape)
-                    .background(Color.White)
+                    .background(MaterialTheme.colorScheme.surface)
                     .padding(horizontal = 5.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -274,7 +274,7 @@ private fun NativeBottomBar(screen: Screen, hazeState: HazeState, searching: Boo
                         Modifier.fillMaxSize()
                             .shadow(20.dp, CircleShape, clip = false, ambientColor = Color.Black.copy(alpha = .40f), spotColor = Color.Black.copy(alpha = .50f))
                             .clip(CircleShape)
-                            .background(Color.White)
+                            .background(MaterialTheme.colorScheme.surface)
                             .pressTap { if (!searching) { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); navigate(Screen.SEARCH) } },
                         contentAlignment = Alignment.Center
                     ) { Icon(Icons.Rounded.Search, "Поиск", Modifier.size(23.dp), tint = TextPrimary) }
