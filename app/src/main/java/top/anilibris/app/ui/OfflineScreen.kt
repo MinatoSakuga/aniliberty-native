@@ -130,22 +130,29 @@ fun OfflineTitlePage(title: OfflineTitle, vm: MainViewModel, onBack: () -> Unit)
     val sorted = title.episodes.sortedBy { it.episode.ordinal }
     // Первая серия, которую ещё не досмотрели; если всё досмотрено — первая.
     val next = sorted.firstOrNull { !Rules.watched(vm.repo.entry(title.releaseId, it.episode.ordinal)) } ?: sorted.firstOrNull()
+    val name = title.release?.name?.main ?: "Без названия"
     Column(Modifier.fillMaxSize()) {
-        NativeBack(title.release?.name?.main ?: "Без названия", onBack = onBack)
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 22.dp, end = 22.dp, bottom = 24.dp)) {
+        NativeBack(name, onBack = onBack)
+        LazyColumn(
+            Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 120.dp)
+        ) {
+            // Шапка тайтла: постер целиком, название, счётчик и главная кнопка.
             item {
-                Panel(Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
+                Panel(Modifier.fillMaxWidth()) {
                     Column {
-                        Artwork(imageUrl(title.release?.poster), R.drawable.ic_brand, Modifier.fillMaxWidth().height(170.dp))
-                        Column(Modifier.padding(16.dp)) {
-                            Text("Скачано серий: ${sorted.size}", color = TextSecondary, fontSize = 12.sp)
+                        Artwork(imageUrl(title.release?.poster), R.drawable.ic_brand, Modifier.fillMaxWidth().height(220.dp))
+                        Column(Modifier.padding(horizontal = 18.dp, vertical = 16.dp)) {
+                            Text(name, style = MaterialTheme.typography.titleLarge, color = TextPrimary)
+                            Text("Скачано серий: ${sorted.size}", color = TextSecondary, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
                             CapsuleButton(
-                                "Смотреть", Modifier.fillMaxWidth().padding(top = 12.dp), icon = Icons.Rounded.PlayArrow
+                                "Смотреть", Modifier.fillMaxWidth().padding(top = 16.dp), icon = Icons.Rounded.PlayArrow
                             ) { next?.let { vm.openOfflinePlayer(title.releaseId, it.episode.ordinal) } }
                         }
                     }
                 }
             }
+            item { SectionHeading("Все серии · ${sorted.size}") }
             items(sorted, key = { it.episode.ordinal }) { saved: OfflineEpisode ->
                 val entry = vm.repo.entry(title.releaseId, saved.episode.ordinal)
                 EpisodeRow(
