@@ -49,6 +49,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowInsetsCompat
@@ -300,10 +301,12 @@ private fun NavPillItem(selected: Boolean, label: String, icon: ImageVector, onC
             Icon(icon, label, Modifier.size(20.dp).graphicsLayer { scaleX = iconScale; scaleY = iconScale }, tint = fg)
             AnimatedVisibility(
                 visible = selected,
+                modifier = Modifier.weight(1f, fill = false),
                 enter = expandHorizontally(mtween(430, easing = IosEasing), expandFrom = Alignment.Start) + fadeIn(mtween(330, easing = IosEasing)) + slideInHorizontally(mtween(430, easing = IosEasing)) { -it / 3 },
                 exit = shrinkHorizontally(mtween(330, easing = IosEasing), shrinkTowards = Alignment.Start) + fadeOut(mtween(210)) + slideOutHorizontally(mtween(300, easing = IosEasing)) { -it / 3 }
             ) {
-                Text(label, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false, modifier = Modifier.padding(start = 5.dp, end = 1.dp))
+                // Подпись сжимается и обрезается многоточием, а не наезжает на соседние пункты на узких экранах.
+                Text(label, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 5.dp, end = 1.dp))
             }
         }
     }

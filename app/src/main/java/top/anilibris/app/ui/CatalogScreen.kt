@@ -69,7 +69,7 @@ import top.anilibris.app.data.*
             }
         }
         // Продолжить просмотр: карточка-панелька под управлением каталога.
-        val continueEntry = library.history.values.filter { (it.opened || it.time > 0) && !it.watched }.maxByOrNull { it.updatedAt }
+        val continueEntry = remember(library.history) { library.history.values.filter { (it.opened || it.time > 0) && !it.watched }.maxByOrNull { it.updatedAt } }
         val continueRelease = continueEntry?.let { releases[it.releaseId] }
         var continueDismissed by rememberSaveable { mutableStateOf(false) }
         // Панелька уезжает вверх под шапку-панельку, когда список листают вниз, и возвращается у самого начала.

@@ -38,7 +38,7 @@ import top.anilibris.app.data.*
     val kind = CollectionKind.entries.firstOrNull { it != CollectionKind.FAVORITE && library.collections[it.key]?.contains(id) == true }
     val voice = Rules.voiceActors(details[id] ?: release)
     val reminded = id in library.reminders
-    val parts = Franchise.parts(releases.values.asSequence().plus(details.values).distinctBy { it.id }.toList(), release)
+    val parts = remember(id, releases, details) { Franchise.parts(releases.values.asSequence().plus(details.values).distinctBy { it.id }.toList(), release) }
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
     LaunchedEffect(id) { listState.scrollToItem(0) }
     var showPoster by remember(id) { mutableStateOf(false) }
