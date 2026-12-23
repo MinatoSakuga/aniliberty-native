@@ -66,20 +66,20 @@ import top.anilibris.app.data.*
                 // Ряд 1: «Смотреть» и скачивание в одной панели. Ряд 2: «В коллекцию». Ряд 3: серии, избранное, колокольчик.
                 var showTitleDownloads by remember(id) { mutableStateOf(false) }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    CapsuleButton("Смотреть", Modifier.weight(1f), height = 56.dp, icon = Icons.Rounded.PlayArrow) { vm.openEpisodes(id) }
-                    Box(Modifier.size(56.dp).shadow(14.dp, CircleShape, clip = false, ambientColor = Color.Black.copy(alpha = .34f), spotColor = Color.Black.copy(alpha = .44f)).clip(CircleShape).background(LocalAppPalette.current.surface).pressTap { showTitleDownloads = true }, contentAlignment = Alignment.Center) {
+                    CapsuleButton("Смотреть", Modifier.weight(1f), icon = Icons.Rounded.PlayArrow) { vm.openEpisodes(id) }
+                    Box(Modifier.size(52.dp).shadow(14.dp, CircleShape, clip = false, ambientColor = Color.Black.copy(alpha = .34f), spotColor = Color.Black.copy(alpha = .44f)).clip(CircleShape).background(LocalAppPalette.current.surface).pressTap { showTitleDownloads = true }, contentAlignment = Alignment.Center) {
                         Icon(Icons.Rounded.Download, "Скачать серии", Modifier.size(22.dp), tint = AccentText)
                     }
                 }
                 if (showTitleDownloads) DownloadSheet(vm, id) { showTitleDownloads = false }
                 if (updates.containsKey(id)) Text("Вышла новая серия ${updates[id]?.ordinal?.toInt() ?: ""}. Уже можно смотреть.", color = AccentText, fontSize = 11.sp, modifier = Modifier.padding(top = 8.dp))
                 Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    CapsuleButton(kind?.title ?: "В коллекцию", Modifier.weight(1f), filled = false, height = 56.dp, icon = if (kind != null) Icons.Rounded.Check else Icons.Rounded.Add) { vm.openCollection(id) }
+                    CapsuleButton(kind?.title ?: "В коллекцию", Modifier.weight(1f), filled = false, icon = if (kind != null) Icons.Rounded.Check else Icons.Rounded.Add) { vm.openCollection(id) }
                 }
                 Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    CapsuleButton("Все серии · ${episodes.size}", Modifier.weight(1f), filled = false, height = 56.dp, icon = Icons.Rounded.VideoLibrary) { vm.openEpisodes(id) }
+                    CapsuleButton("Все серии · ${episodes.size}", Modifier.weight(1f), filled = false, icon = Icons.Rounded.VideoLibrary) { vm.openEpisodes(id) }
                     FavoriteCountPill(favorite, release.favoritesCount) { vm.repo.toggleFavorite(id) }
-                    NotificationBell(reminded, updates.containsKey(id), { vm.repo.toggleReminder(id) }, size = 56.dp)
+                    NotificationBell(reminded, updates.containsKey(id), { vm.repo.toggleReminder(id) })
                 }
             }
             }
@@ -181,7 +181,7 @@ fun formatCount(n: Int): String = "%,d".format(n).replace(',', ' ')
 /** Сердечко и число добавлений в одной панельке. Тап — в избранное или из него. */
 @Composable
 fun FavoriteCountPill(favorite: Boolean, count: Int?, onClick: () -> Unit) {
-    Panel(Modifier.height(56.dp).pressTap(onClick = onClick), shape = RoundedCornerShape(50)) {
+    Panel(Modifier.height(52.dp).pressTap(onClick = onClick), shape = RoundedCornerShape(50)) {
         Row(Modifier.fillMaxHeight().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(
                 if (favorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
