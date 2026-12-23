@@ -16,6 +16,10 @@ import android.provider.Settings
 import android.app.Activity
 import android.content.Intent
 import kotlin.math.roundToInt
+import android.os.Build
+import android.os.VibrationEffect
+import android.os.Vibrator
+import androidx.compose.ui.text.style.TextAlign as TextAlignStyle
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -172,12 +176,15 @@ import top.anilibris.app.data.*
         if (!locked) {
             var side = 0
             var level = 0f
+            var allowBoost = false
             detectVerticalDragGestures(
                 onDragStart = { off ->
                     side = if (off.x < size.width / 2f) 0 else 1
                     level = if (side == 0) currentBrightness(activity, context)
                     else if (PlaybackHolder.boostMb > 0) Math.pow(10.0, PlaybackHolder.boostMb / 2000.0).toFloat()
                     else currentVolume(audio)
+                    // Усиление только если свайп начался уже со 100%: один свайп от нуля останавливается на 100%.
+                    allowBoost = side == 1 && level >= 0.999f
                 },
                 onVerticalDrag = { change, dragAmount ->
                     change.consume()
@@ -187,7 +194,9 @@ import top.anilibris.app.data.*
                         gestureFeedback = "Яркость" to level
                     } else {
                         // 0..100% — системная громкость, 100..200% — усиление сверх максимума (полоска второго цвета).
-                        level = (level - dragAmount / size.height * 3f).coerceIn(0f, 2f)
+                        val before = level
+                        level = (level - dragAmount / size.height * 3f).coerceIn(0f, if (allowBoost) 2f else 1f)
+                        if (allowBoost && before <= 1f && level > 1f) vibrateTick(context)
                         val max = audio?.getStreamMaxVolume(AudioManager.STREAM_MUSIC) ?: 0
                         audio?.setStreamVolume(AudioManager.STREAM_MUSIC, (level.coerceAtMost(1f) * max).roundToInt(), 0)
                         PlaybackHolder.setBoostMb(if (level > 1f) (20 * Math.log10(level.toDouble()) * 100).roundToInt() else 0)
@@ -206,10 +215,10 @@ import top.anilibris.app.data.*
             val accent = MaterialTheme.colorScheme.primary
             val boosted = label == "Громкость" && value > 1f
             Surface(Modifier.align(if (label == "Яркость") Alignment.CenterStart else Alignment.CenterEnd).padding(horizontal = 28.dp), shape = RoundedCornerShape(18.dp), color = Color.Black.copy(alpha = .55f), contentColor = Color.White) {
-                Column(Modifier.padding(horizontal = 18.dp, vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Column(Modifier.width(140.dp).padding(horizontal = 18.dp, vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Icon(if (label == "Яркость") Icons.Rounded.BrightnessMedium else Icons.Rounded.VolumeUp, null, Modifier.size(24.dp))
                     GestureBar(value, if (label == "Громкость") 2f else 1f, accent, Modifier.padding(vertical = 8.dp))
-                    Text("$label ${(value * 100).roundToInt()}%", color = if (boosted) accent else Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Text("$label ${(value * 100).roundToInt()}%", color = if (boosted) accent else Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, textAlign = TextAlignStyle.Center, modifier = Modifier.fillMaxWidth())
                 }
             }
         }
@@ -419,5 +428,14 @@ private fun currentVolume(audio: AudioManager?): Float {
     Box(modifier.width(10.dp).height(150.dp).clip(RoundedCornerShape(5.dp)).background(Color.White.copy(alpha = .2f))) {
         Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().fillMaxHeight(base).background(Color.White))
         if (extra > 0f) Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().fillMaxHeight(extra).background(accent))
+    }
+}
+
+/** Короткая точечная вибрация, когда свайп перешёл порог 100% в усиление. */
+private fun vibrateTick(context: Context) {
+    val v = context.getSystemService(Vibrator::class.java) ?: return
+    runCatching {
+        if (Build.VERSION.SDK_INT >= 29) v.vibrate(VibrationEffect.createPredefined(VibrationEffect.EFFECT_TICK))
+        else v.vibrate(VibrationEffect.createOneShot(12, 80))
     }
 }
