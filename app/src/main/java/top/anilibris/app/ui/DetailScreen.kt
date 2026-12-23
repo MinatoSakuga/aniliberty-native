@@ -6,6 +6,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.shadow
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -61,12 +62,12 @@ import top.anilibris.app.data.*
         }
         item {
             Panel(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 8.dp)) {
-            Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+            Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 22.dp, bottom = 12.dp)) {
                 // Ряд 1: «Смотреть» и скачивание в одной панели. Ряд 2: «В коллекцию». Ряд 3: серии, избранное, колокольчик.
                 var showTitleDownloads by remember(id) { mutableStateOf(false) }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                     CapsuleButton("Смотреть", Modifier.weight(1f), icon = Icons.Rounded.PlayArrow) { vm.openEpisodes(id) }
-                    Box(Modifier.size(48.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary.copy(alpha = .12f)).pressTap { showTitleDownloads = true }, contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(52.dp).shadow(14.dp, CircleShape, clip = false, ambientColor = Color.Black.copy(alpha = .34f), spotColor = Color.Black.copy(alpha = .44f)).clip(CircleShape).background(LocalAppPalette.current.surface).pressTap { showTitleDownloads = true }, contentAlignment = Alignment.Center) {
                         Icon(Icons.Rounded.Download, "Скачать серии", Modifier.size(22.dp), tint = AccentText)
                     }
                 }
@@ -143,21 +144,16 @@ import top.anilibris.app.data.*
             }
         }
         item {
-            var showDownloads by remember { mutableStateOf(false) }
             val downloads by top.anilibris.app.download.Downloads.state.collectAsStateWithLifecycle()
             Panel(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 8.dp)) {
                 Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
                     Row(Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text("Серии", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                        Box(Modifier.size(34.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary.copy(alpha = .12f)).pressTap { showDownloads = true }, contentAlignment = Alignment.Center) {
-                            Icon(Icons.Rounded.Download, "Скачать серии", Modifier.size(18.dp), tint = AccentText)
-                        }
                         TextButton(onClick = { vm.openEpisodes(id) }, contentPadding = PaddingValues(horizontal = 4.dp)) {
                             Text("ВСЕ ${episodes.size}", fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.5.sp, color = AccentText)
                             Icon(Icons.Rounded.ChevronRight, null, Modifier.size(15.dp))
                         }
                     }
-                    if (showDownloads) DownloadSheet(vm, id) { showDownloads = false }
                     if (episodes.isEmpty()) Text("Список серий загружается…", color = TextSecondary, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
                     episodes.take(6).forEach { episode ->
                         EpisodeRow(id, episode, vm.repo.isWatched(id, episode.ordinal), vm.repo.entry(id, episode.ordinal), seen = vm.repo.isSeen(id, episode.ordinal), downloaded = downloads[top.anilibris.app.download.Downloads.key(id, episode.ordinal)]?.done == true, posterUrl = imageUrl(release.poster)) { vm.openPlayer(id, episode.ordinal) }
