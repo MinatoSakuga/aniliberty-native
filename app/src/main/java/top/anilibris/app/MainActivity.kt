@@ -267,7 +267,7 @@ private fun NativeBottomBar(screen: Screen, hazeState: HazeState, searching: Boo
                     .shadow(20.dp, pillShape, clip = false, ambientColor = Color.Black.copy(alpha = .40f), spotColor = Color.Black.copy(alpha = .50f))
                     .clip(pillShape)
                     .background(MaterialTheme.colorScheme.surface)
-                    .padding(horizontal = 5.dp),
+                    .padding(horizontal = 6.5.dp),  // (60 - 47) / 2: зазор по бокам равен зазору сверху и снизу
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 items.forEachIndexed { index, (target, label, icon) ->
