@@ -70,9 +70,9 @@ fun Artwork(url: String?, fallback: Int, modifier: Modifier = Modifier, scale: C
 }
 
 @Composable
-fun PosterArt(release: Release, modifier: Modifier = Modifier) {
+fun PosterArt(release: Release, modifier: Modifier = Modifier, large: Boolean = false) {
     val context = LocalContext.current
-    Artwork(imageUrl(release.poster), bundledRes(context, "p${release.id}"), modifier)
+    Artwork(if (large) largeImageUrl(release.poster) else imageUrl(release.poster), bundledRes(context, "p${release.id}"), modifier)
 }
 
 @Composable
@@ -269,7 +269,7 @@ fun ReleaseCard(release: Release, grid: Boolean, episodes: Int, favorite: Boolea
 @Composable
 private fun CardPoster(release: Release, episodes: Int, grid: Boolean) {
     Box(Modifier.then(if (grid) Modifier.fillMaxWidth().aspectRatio(.72f) else Modifier.size(104.dp, 146.dp)).clip(RoundedCornerShape(if (grid) 14.dp else 8.dp))) {
-        PosterArt(release, Modifier.fillMaxSize())
+        PosterArt(release, Modifier.fillMaxSize(), large = grid)
     }
 }
 

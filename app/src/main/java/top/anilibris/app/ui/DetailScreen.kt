@@ -48,7 +48,7 @@ import top.anilibris.app.data.*
         // ---- постер без названия, текст — под ним ----
         item {
             Box(Modifier.fillMaxWidth().height(252.dp)) {
-                PosterArt(release, Modifier.fillMaxSize().clickable { showPoster = true })
+                PosterArt(release, Modifier.fillMaxSize().clickable { showPoster = true }, large = true)
                 Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = .35f), Color.Transparent, Bg))))
                 Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                     IconButton(onClick = vm::closeDetail, modifier = Modifier.background(Color.Black.copy(alpha = .35f), RoundedCornerShape(12.dp))) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Назад", tint = Color.White) }

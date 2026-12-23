@@ -277,6 +277,8 @@ object EpisodeRules {
 }
 fun imageUrl(source: ImageSource?): String? = source?.best?.let { if (it.startsWith("http")) it else "https://aniliberty.top$it" }
 /** Оригинал без сжатия (для просмотра на весь экран). */
+/** Крупные места (заголовок, плитки в сетке): оригинал без сжатия, а если его нет — лучший доступный вариант. */
+fun largeImageUrl(source: ImageSource?): String? = (source?.src ?: source?.best)?.let { if (it.startsWith("http")) it else "https://aniliberty.top$it" }
 fun originalUrl(source: ImageSource?): String? = (source?.src ?: source?.preview)?.let { if (it.startsWith("http")) it else "https://aniliberty.top$it" }
 fun formatTime(seconds: Double): String { val s = seconds.toLong().coerceAtLeast(0); return if (s >= 3600) "%d:%02d:%02d".format(s / 3600, (s % 3600) / 60, s % 60) else "%d:%02d".format(s / 60, s % 60) }
 
