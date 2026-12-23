@@ -65,7 +65,7 @@ import top.anilibris.app.data.*
             Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 22.dp, bottom = 12.dp)) {
                 // Ряд 1: «Смотреть» и скачивание в одной панели. Ряд 2: «В коллекцию». Ряд 3: серии, избранное, колокольчик.
                 var showTitleDownloads by remember(id) { mutableStateOf(false) }
-                Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                     CapsuleButton("Смотреть", Modifier.weight(1f), icon = Icons.Rounded.PlayArrow) { vm.openEpisodes(id) }
                     Box(Modifier.size(52.dp).shadow(14.dp, CircleShape, clip = false, ambientColor = Color.Black.copy(alpha = .34f), spotColor = Color.Black.copy(alpha = .44f)).clip(CircleShape).background(LocalAppPalette.current.surface).pressTap { showTitleDownloads = true }, contentAlignment = Alignment.Center) {
                         Icon(Icons.Rounded.Download, "Скачать серии", Modifier.size(22.dp), tint = AccentText)
