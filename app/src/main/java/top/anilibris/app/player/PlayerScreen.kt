@@ -116,9 +116,11 @@ import top.anilibris.app.data.*
     // Выход из плеера: остановить воспроизведение (но не при переходе в картинку в картинке) и вернуть яркость.
     DisposableEffect(Unit) {
         PlaybackHolder.playerOpen = true
+        PlaybackHolder.attachBoost(player.audioSessionId)
         context.startService(Intent(context, PlaybackService::class.java))
         onDispose {
             PlaybackHolder.playerOpen = false
+            PlaybackHolder.setBoostMb(0)
             activity?.window?.let { w -> w.attributes = w.attributes.also { it.screenBrightness = -1f } }
             if (!PlaybackHolder.inPip.value) PlaybackHolder.stop()
         }
@@ -126,6 +128,7 @@ import top.anilibris.app.data.*
     DisposableEffect(request.episode.id) {
         val listener = object : Player.Listener {
             override fun onIsPlayingChanged(value: Boolean) { playing = value }
+            override fun onAudioSessionIdChanged(audioSessionId: Int) { PlaybackHolder.attachBoost(audioSessionId) }
             override fun onPlaybackStateChanged(state: Int) {
                 buffering = state == Player.STATE_BUFFERING
                 if (state == Player.STATE_READY) {
@@ -172,16 +175,22 @@ import top.anilibris.app.data.*
             detectVerticalDragGestures(
                 onDragStart = { off ->
                     side = if (off.x < size.width / 2f) 0 else 1
-                    level = if (side == 0) currentBrightness(activity, context) else currentVolume(audio)
+                    level = if (side == 0) currentBrightness(activity, context)
+                    else if (PlaybackHolder.boostMb > 0) Math.pow(10.0, PlaybackHolder.boostMb / 2000.0).toFloat()
+                    else currentVolume(audio)
                 },
                 onVerticalDrag = { change, dragAmount ->
                     change.consume()
-                    level = (level - dragAmount / size.height * 1.5f).coerceIn(0f, 1f)
                     if (side == 0) {
+                        level = (level - dragAmount / size.height * 1.5f).coerceIn(0f, 1f)
                         activity?.window?.let { w -> w.attributes = w.attributes.also { it.screenBrightness = level.coerceAtLeast(0.01f) } }
                         gestureFeedback = "Яркость" to level
                     } else {
-                        audio?.setStreamVolume(AudioManager.STREAM_MUSIC, (level * audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC)).roundToInt(), 0)
+                        // 0..100% — системная громкость, 100..200% — усиление сверх максимума (полоска второго цвета).
+                        level = (level - dragAmount / size.height * 3f).coerceIn(0f, 2f)
+                        val max = audio?.getStreamMaxVolume(AudioManager.STREAM_MUSIC) ?: 0
+                        audio?.setStreamVolume(AudioManager.STREAM_MUSIC, (level.coerceAtMost(1f) * max).roundToInt(), 0)
+                        PlaybackHolder.setBoostMb(if (level > 1f) (20 * Math.log10(level.toDouble()) * 100).roundToInt() else 0)
                         gestureFeedback = "Громкость" to level
                     }
                 }
@@ -194,10 +203,13 @@ import top.anilibris.app.data.*
 
         LaunchedEffect(gestureFeedback) { if (gestureFeedback != null) { delay(900); gestureFeedback = null } }
         gestureFeedback?.let { (label, value) ->
+            val accent = MaterialTheme.colorScheme.primary
+            val boosted = label == "Громкость" && value > 1f
             Surface(Modifier.align(if (label == "Яркость") Alignment.CenterStart else Alignment.CenterEnd).padding(horizontal = 28.dp), shape = RoundedCornerShape(18.dp), color = Color.Black.copy(alpha = .55f), contentColor = Color.White) {
                 Column(Modifier.padding(horizontal = 18.dp, vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Icon(if (label == "Яркость") Icons.Rounded.BrightnessMedium else Icons.Rounded.VolumeUp, null, Modifier.size(28.dp))
-                    Text("$label ${(value * 100).roundToInt()}%", fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 6.dp))
+                    Icon(if (label == "Яркость") Icons.Rounded.BrightnessMedium else Icons.Rounded.VolumeUp, null, Modifier.size(24.dp))
+                    GestureBar(value, if (label == "Громкость") 2f else 1f, accent, Modifier.padding(vertical = 8.dp))
+                    Text("$label ${(value * 100).roundToInt()}%", color = if (boosted) accent else Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -398,4 +410,14 @@ private fun currentBrightness(activity: Activity?, context: Context): Float {
 private fun currentVolume(audio: AudioManager?): Float {
     if (audio == null) return 0f
     return audio.getStreamVolume(AudioManager.STREAM_MUSIC).toFloat() / audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
+}
+
+/** Полоска громкости/яркости: первый проход белым до 100%, второй (для усиления) цветом акцента. */
+@Composable private fun GestureBar(value: Float, maxValue: Float, accent: Color, modifier: Modifier = Modifier) {
+    val base = value.coerceIn(0f, 1f)
+    val extra = if (maxValue > 1f) (value - 1f).coerceIn(0f, 1f) else 0f
+    Box(modifier.width(10.dp).height(150.dp).clip(RoundedCornerShape(5.dp)).background(Color.White.copy(alpha = .2f))) {
+        Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().fillMaxHeight(base).background(Color.White))
+        if (extra > 0f) Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().fillMaxHeight(extra).background(accent))
+    }
 }

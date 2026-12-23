@@ -9,6 +9,7 @@ import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
 import android.util.Rational
+import android.media.audiofx.LoudnessEnhancer
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.util.UnstableApi
@@ -49,6 +50,26 @@ object PlaybackHolder {
 
     @Synchronized
     fun session(context: Context): MediaSession { ensure(context); return session!! }
+
+    // Усиление сверх системной громкости (LoudnessEnhancer на аудиосессии плеера), в милибелах.
+    private var boost: LoudnessEnhancer? = null
+    private var boostSession = 0
+    @Volatile var boostMb = 0
+        private set
+
+    @Synchronized
+    fun attachBoost(sessionId: Int) {
+        if (sessionId <= 0 || (sessionId == boostSession && boost != null)) return
+        runCatching { boost?.release() }
+        boostSession = sessionId
+        boost = runCatching { LoudnessEnhancer(sessionId).apply { setTargetGain(boostMb); enabled = boostMb > 0 } }.getOrNull()
+    }
+
+    @Synchronized
+    fun setBoostMb(mb: Int) {
+        boostMb = mb.coerceIn(0, 600)
+        runCatching { boost?.apply { setTargetGain(boostMb); enabled = boostMb > 0 } }
+    }
 
     /** Полностью останавливает воспроизведение и убирает серию из плеера. */
     fun stop() { player?.let { it.stop(); it.clearMediaItems() } }
