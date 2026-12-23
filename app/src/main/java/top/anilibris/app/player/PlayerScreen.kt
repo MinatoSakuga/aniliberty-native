@@ -52,6 +52,7 @@ import androidx.media3.ui.PlayerView
 import kotlinx.coroutines.delay
 import top.anilibris.app.MainViewModel
 import top.anilibris.app.ui.AppButton
+import top.anilibris.app.player.NextEpisodeCard
 import top.anilibris.app.data.*
 
 @androidx.annotation.OptIn(UnstableApi::class)
@@ -159,6 +160,31 @@ import top.anilibris.app.data.*
                     Text("Пропустить опенинг", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 6.dp))
                 }
             }
+        }
+
+        // Следующая серия: за 15 секунд до конца появляется карточка, через 10 секунд включается сама.
+        val next = episodes.getOrNull(index + 1)
+        var nextDismissed by remember(request.episode.id) { mutableStateOf(false) }
+        var nextShown by remember(request.episode.id) { mutableStateOf(false) }
+        val countdown = remember(request.episode.id) { androidx.compose.animation.core.Animatable(0f) }
+        LaunchedEffect(next?.ordinal, nextDismissed, duration, position) {
+            if (next != null && !nextDismissed && duration > 0 && duration - position <= 15_000) nextShown = true
+        }
+        LaunchedEffect(nextShown) {
+            if (nextShown && next != null) {
+                countdown.animateTo(1f, androidx.compose.animation.core.tween(10_000, easing = androidx.compose.animation.core.LinearEasing))
+                save(); vm.stepEpisode(1)
+            }
+        }
+        if (nextShown && next != null && error == null) {
+            NextEpisodeCard(
+                release = release,
+                next = next,
+                countdown = countdown,
+                onPlayNow = { save(); vm.stepEpisode(1) },
+                onCancel = { nextDismissed = true; nextShown = false },
+                modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 96.dp)
+            )
         }
 
         AnimatedVisibility(visible = controls || !playing, enter = fadeIn(), exit = fadeOut()) {
