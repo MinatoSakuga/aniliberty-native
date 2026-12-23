@@ -64,10 +64,25 @@ import dev.chrisbanes.haze.hazeChild
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import top.anilibris.app.player.PlayerScreen
+import top.anilibris.app.player.PlaybackHolder
+import top.anilibris.app.player.enterPip
 import top.anilibris.app.ui.*
 
 class MainActivity : ComponentActivity() {
     private val incoming = MutableStateFlow<Int?>(null)
+    // Если открыт плеер и серия играет, при уходе из приложения окно уходит в картинку в картинке.
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        if (PlaybackHolder.playerOpen && PlaybackHolder.ensure(this).isPlaying) enterPip()
+    }
+    override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean, newConfig: android.content.res.Configuration) {
+        super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
+        PlaybackHolder.inPip.value = isInPictureInPictureMode
+    }
+    override fun onDestroy() {
+        if (isFinishing) PlaybackHolder.stop()
+        super.onDestroy()
+    }
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         top.anilibris.app.notifications.EpisodeNotifications.clearTray(this); enableEdgeToEdge(); incoming.value = intent?.getIntExtra("release_id", -1)?.takeIf { it > 0 }

@@ -79,6 +79,11 @@ import top.anilibris.app.MainViewModel
             item {
                 SettingsLabel("ПЛЕЕР И КОНТЕНТ")
                 SettingsRow("Автопропуск опенинга", "По таймкодам серии из AniLiberty", settings.skipOpening) { value -> vm.repo.store.updateSettings { it.copy(skipOpening = value) } }
+                SettingsValueRow("Качество по умолчанию", "Нажмите, чтобы выбрать. Если у серии нет этого качества, откроется ближайшее доступное", settings.defaultQuality) {
+                    val options = listOf("1080+", "1080", "720+", "720", "480")
+                    val next = options[(options.indexOf(settings.defaultQuality).takeIf { it >= 0 } ?: -1).plus(1) % options.size]
+                    vm.repo.store.updateSettings { it.copy(defaultQuality = next) }
+                }
                 SettingsRow("Скрывать 18+", "По умолчанию выключено. Поиск всегда показывает все совпадения.", settings.hideAdult) { value -> vm.repo.store.updateSettings { it.copy(hideAdult = value) }; vm.repo.loadCatalog() }
             }
             item {
@@ -121,6 +126,18 @@ import top.anilibris.app.MainViewModel
                 Text(subtitle, color = TextSecondary, fontSize = 10.sp, lineHeight = 14.sp, modifier = Modifier.padding(top = 4.dp))
             }
             PanelSwitch(checked)
+        }
+    }
+}
+
+@Composable private fun SettingsValueRow(title: String, subtitle: String, value: String, onClick: () -> Unit) {
+    Panel(Modifier.fillMaxWidth().padding(bottom = 6.dp).pressTap(onClick = onClick)) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 13.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f).padding(end = 14.dp)) {
+                Text(title, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                Text(subtitle, color = TextSecondary, fontSize = 10.sp, lineHeight = 14.sp, modifier = Modifier.padding(top = 4.dp))
+            }
+            Text(value, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
         }
     }
 }

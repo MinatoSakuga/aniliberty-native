@@ -22,6 +22,8 @@ import javax.crypto.spec.GCMParameterSpec
     val scheduleGrid: Boolean = false,
     val hideAdult: Boolean = false,
     val skipOpening: Boolean = false,
+    /** Качество по умолчанию: 1080+, 1080, 720+, 720, 480. */
+    val defaultQuality: String = "720",
     val reduceMotion: Boolean = false,
     val notifications: Boolean = false,
     val notifyAll: Boolean = false,

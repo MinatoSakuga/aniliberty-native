@@ -9,6 +9,13 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import android.content.Context
+import android.media.AudioManager
+import android.provider.Settings
+import android.app.Activity
+import android.content.Intent
+import kotlin.math.roundToInt
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -63,17 +70,19 @@ import top.anilibris.app.data.*
     val release = vm.repo.release(request.releaseId)
     val episodes = remember(request.releaseId, request.episode.id) { vm.playerEpisodes(request.releaseId) }
     val index = episodes.indexOfFirst { it.ordinal == request.episode.ordinal }
-    var quality by remember(request.episode.id) { mutableIntStateOf(if (request.episode.hls720 != null) 720 else if (request.episode.hls1080 != null) 1080 else 480) }
+    // Качество по умолчанию из настроек; если его нет у серии — прежний выбор (720, затем 1080, затем 480).
+    val preferred = remember(request.episode.id, settings.defaultQuality) { preferredQuality(request.episode, settings.defaultQuality) }
+    var quality by remember(request.episode.id) { mutableIntStateOf(preferred?.first ?: if (request.episode.hls720 != null) 720 else if (request.episode.hls1080 != null) 1080 else 480) }
     // «720+» и «1080+» — тот же поток, но с повышением чёткости на устройстве.
-    var sharp by remember(request.episode.id) { mutableStateOf(false) }
+    var sharp by remember(request.episode.id) { mutableStateOf(preferred?.second ?: false) }
     var speed by remember(request.episode.id) { mutableFloatStateOf(1f) }
     var retry by remember(request.episode.id) { mutableIntStateOf(0) }
-    val player = remember(request.episode.id) {
-        ExoPlayer.Builder(context).setHandleAudioBecomingNoisy(true).setWakeMode(C.WAKE_MODE_NETWORK).build().apply {
-            setAudioAttributes(androidx.media3.common.AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build(), true)
-            playWhenReady = true
-        }
-    }
+    // Плеер общий для приложения (его держит и сервис фонового воспроизведения).
+    val player = remember { PlaybackHolder.ensure(context) }
+    val activity = remember(context) { context.findActivity() }
+    val audio = remember(context) { context.getSystemService(AudioManager::class.java) }
+    var gestureFeedback by remember { mutableStateOf<Pair<String, Float>?>(null) }
+    val inPip by PlaybackHolder.inPip.collectAsState()
     var playing by remember { mutableStateOf(true) }
     var buffering by remember { mutableStateOf(true) }
     // Серия доиграла до конца по событию плеера (надёжнее сравнения позиции с длительностью).
@@ -104,7 +113,17 @@ import top.anilibris.app.data.*
         seekFeedback = (if (deltaMs < 0) -1 else 1) to seekAccum
         controls = true
     }
-    DisposableEffect(player) {
+    // Выход из плеера: остановить воспроизведение (но не при переходе в картинку в картинке) и вернуть яркость.
+    DisposableEffect(Unit) {
+        PlaybackHolder.playerOpen = true
+        context.startService(Intent(context, PlaybackService::class.java))
+        onDispose {
+            PlaybackHolder.playerOpen = false
+            activity?.window?.let { w -> w.attributes = w.attributes.also { it.screenBrightness = -1f } }
+            if (!PlaybackHolder.inPip.value) PlaybackHolder.stop()
+        }
+    }
+    DisposableEffect(request.episode.id) {
         val listener = object : Player.Listener {
             override fun onIsPlayingChanged(value: Boolean) { playing = value }
             override fun onPlaybackStateChanged(state: Int) {
@@ -118,7 +137,7 @@ import top.anilibris.app.data.*
             override fun onPlayerError(e: PlaybackException) { error = "Не удалось загрузить видео. Проверьте интернет или выберите другое качество."; buffering = false }
         }
         player.addListener(listener)
-        onDispose { save(); player.removeListener(listener); player.release(); view.keepScreenOn = false }
+        onDispose { save(); player.removeListener(listener); view.keepScreenOn = false }
     }
     // Эффект резкости подключается к плееру; без «+» эффекта нет и картинка идёт как обычно.
     LaunchedEffect(sharp, quality) {
@@ -128,7 +147,9 @@ import top.anilibris.app.data.*
         error = null; buffering = true
         val url = request.episode.url(quality)
         if (url == null) { error = "Это качество недоступно"; buffering = false; return@LaunchedEffect }
-        val resume = if (player.currentPosition > 1000) player.currentPosition else request.resumeMs
+        val sameEpisode = PlaybackHolder.episodeId == request.episode.id
+        PlaybackHolder.episodeId = request.episode.id
+        val resume = if (sameEpisode && player.currentPosition > 1000) player.currentPosition else request.resumeMs
         val source = HlsMediaSource.Factory(top.anilibris.app.download.Downloads.playbackDataSource()).createMediaSource(MediaItem.fromUri(url))
         player.setMediaSource(source); player.prepare(); if (resume > 0) player.seekTo(resume); player.playWhenReady = true; player.setPlaybackSpeed(speed)
     }
@@ -137,19 +158,50 @@ import top.anilibris.app.data.*
     LaunchedEffect(playing, buffering) { view.keepScreenOn = playing || buffering }
     LaunchedEffect(controls, playing, panel) { if (controls && playing && panel == null) { delay(3800); controls = false } }
     LaunchedEffect(seekFeedback) { if (seekFeedback != null) { delay(800); seekFeedback = null; seekAccum = 0L } }
-    val close = { save(); vm.closePlayer() }
+    val close = { save(); PlaybackHolder.stop(); vm.closePlayer() }
 
     Box(Modifier.fillMaxSize().background(Color.Black).pointerInput(Unit) {
         detectTapGestures(
             onTap = { controls = !controls },
             onDoubleTap = { offset -> if (!locked) seekBy(if (offset.x < size.width / 2f) -10_000L else 10_000L) }
         )
+    }.pointerInput(locked) {
+        if (!locked) {
+            var side = 0
+            var level = 0f
+            detectVerticalDragGestures(
+                onDragStart = { off ->
+                    side = if (off.x < size.width / 2f) 0 else 1
+                    level = if (side == 0) currentBrightness(activity, context) else currentVolume(audio)
+                },
+                onVerticalDrag = { change, dragAmount ->
+                    change.consume()
+                    level = (level - dragAmount / size.height * 1.5f).coerceIn(0f, 1f)
+                    if (side == 0) {
+                        activity?.window?.let { w -> w.attributes = w.attributes.also { it.screenBrightness = level.coerceAtLeast(0.01f) } }
+                        gestureFeedback = "Яркость" to level
+                    } else {
+                        audio?.setStreamVolume(AudioManager.STREAM_MUSIC, (level * audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC)).roundToInt(), 0)
+                        gestureFeedback = "Громкость" to level
+                    }
+                }
+            )
+        }
     }) {
         AndroidView(factory = { PlayerView(context).apply { useController = false; setShutterBackgroundColor(android.graphics.Color.BLACK); resizeMode = androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FIT; this.player = player } }, update = { it.player = player; it.resizeMode = resizeMode }, modifier = Modifier.fillMaxSize())
         if (buffering && error == null) CircularProgressIndicator(Modifier.align(Alignment.Center).size(42.dp), color = AccentText, strokeWidth = 3.dp)
         if (error != null) Column(Modifier.align(Alignment.Center).padding(30.dp), horizontalAlignment = Alignment.CenterHorizontally) { Icon(Icons.Rounded.WifiOff, null, Modifier.size(38.dp), tint = Color.White); Text(error!!, color = Color.White, fontSize = 13.sp, modifier = Modifier.padding(top = 12.dp)); AppButton("Повторить", Modifier.padding(top = 16.dp)) { retry++ } }
 
-        seekFeedback?.let { (direction, amount) ->
+        LaunchedEffect(gestureFeedback) { if (gestureFeedback != null) { delay(900); gestureFeedback = null } }
+        gestureFeedback?.let { (label, value) ->
+            Surface(Modifier.align(if (label == "Яркость") Alignment.CenterStart else Alignment.CenterEnd).padding(horizontal = 28.dp), shape = RoundedCornerShape(18.dp), color = Color.Black.copy(alpha = .55f), contentColor = Color.White) {
+                Column(Modifier.padding(horizontal = 18.dp, vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Icon(if (label == "Яркость") Icons.Rounded.BrightnessMedium else Icons.Rounded.VolumeUp, null, Modifier.size(28.dp))
+                    Text("$label ${(value * 100).roundToInt()}%", fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 6.dp))
+                }
+            }
+        }
+        if (!inPip) seekFeedback?.let { (direction, amount) ->
             Surface(Modifier.align(if (direction < 0) Alignment.CenterStart else Alignment.CenterEnd).padding(horizontal = 28.dp), shape = RoundedCornerShape(18.dp), color = Color.Black.copy(alpha = .55f), contentColor = Color.White) {
                 Column(Modifier.padding(horizontal = 18.dp, vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Icon(if (direction < 0) Icons.Rounded.FastRewind else Icons.Rounded.FastForward, null, Modifier.size(28.dp))
@@ -161,7 +213,7 @@ import top.anilibris.app.data.*
         val opening = request.episode.opening
         val openingStart = opening?.start ?: 0.0
         val openingStop = opening?.stop
-        if (openingStop != null && openingStop > openingStart && position / 1000.0 >= openingStart && position / 1000.0 < openingStop && error == null) {
+        if (!inPip && openingStop != null && openingStop > openingStart && position / 1000.0 >= openingStart && position / 1000.0 < openingStop && error == null) {
             Surface(onClick = { player.seekTo((openingStop * 1000).toLong()) }, modifier = Modifier.align(Alignment.BottomEnd).padding(end = 18.dp, bottom = 76.dp), shape = RoundedCornerShape(12.dp), color = Color.Black.copy(alpha = .6f), contentColor = Color.White) {
                 Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Rounded.FastForward, null, Modifier.size(16.dp))
@@ -188,7 +240,7 @@ import top.anilibris.app.data.*
                 save(); vm.stepEpisode(1)
             }
         }
-        if (nextShown && next != null && error == null) {
+        if (!inPip && nextShown && next != null && error == null) {
             NextEpisodeCard(
                 release = release,
                 next = next,
@@ -200,7 +252,7 @@ import top.anilibris.app.data.*
             )
         }
 
-        AnimatedVisibility(visible = controls || !playing, enter = fadeIn(), exit = fadeOut()) {
+        AnimatedVisibility(visible = !inPip && (controls || !playing), enter = fadeIn(), exit = fadeOut()) {
             Box(Modifier.fillMaxSize()) {
                 if (!locked) {
                     Row(Modifier.fillMaxWidth().align(Alignment.TopStart).background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = .8f), Color.Transparent))).padding(horizontal = 8.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -223,6 +275,7 @@ import top.anilibris.app.data.*
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text("${formatTime(position / 1000.0)} / ${formatTime(duration / 1000.0)}", color = Color.White.copy(alpha = .85f), fontSize = 12.sp, fontWeight = FontWeight.Medium)
                             Spacer(Modifier.weight(1f))
+                            PlayerBarIcon(Icons.Rounded.PictureInPicture, "Картинка в картинке") { activity?.enterPip() }
                             PlayerBarIcon(Icons.Rounded.Lock, "Заблокировать") { locked = true; controls = true }
                             PlayerBarIcon(Icons.Rounded.AspectRatio, "Масштаб") {
                                 resizeMode = when (resizeMode) { androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FIT -> androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FILL; androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FILL -> androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_ZOOM; else -> androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FIT }
@@ -329,3 +382,20 @@ private fun PlayerSeekBar(positionMs: Long, durationMs: Long, accent: Color, onS
     }
 }
 
+
+/** Качество по умолчанию из настроек: (высота, с повышением чёткости) или null, если у серии его нет. */
+private fun preferredQuality(episode: top.anilibris.app.data.Episode, value: String): Pair<Int, Boolean>? {
+    val sharp = value.endsWith("+")
+    val q = value.removeSuffix("+").toIntOrNull() ?: return null
+    return if (episode.url(q) != null) q to sharp else null
+}
+
+private fun currentBrightness(activity: Activity?, context: Context): Float {
+    activity?.window?.attributes?.screenBrightness?.takeIf { it >= 0f }?.let { return it }
+    return runCatching { Settings.System.getInt(context.contentResolver, Settings.System.SCREEN_BRIGHTNESS) / 255f }.getOrDefault(0.5f)
+}
+
+private fun currentVolume(audio: AudioManager?): Float {
+    if (audio == null) return 0f
+    return audio.getStreamVolume(AudioManager.STREAM_MUSIC).toFloat() / audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
+}
