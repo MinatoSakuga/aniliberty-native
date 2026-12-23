@@ -162,16 +162,20 @@ import top.anilibris.app.data.*
             }
         }
 
-        // Следующая серия: за 15 секунд до конца появляется карточка, через 10 секунд включается сама.
+        // Следующая серия: карточка появляется в начале титров (или за 90 секунд до конца, если времени титров нет).
+        // Когда серия закончилась, 10 секунд отсчёт — и переход. Нажатие переключает сразу.
         val next = episodes.getOrNull(index + 1)
         var nextDismissed by remember(request.episode.id) { mutableStateOf(false) }
         var nextShown by remember(request.episode.id) { mutableStateOf(false) }
         val countdown = remember(request.episode.id) { androidx.compose.animation.core.Animatable(0f) }
+        val creditsStartMs = request.episode.ending?.start?.takeIf { it > 0 }?.let { (it * 1000).toLong() }
+            ?: (duration - 90_000).coerceAtLeast(0L)
+        val finished = duration > 0 && position >= duration - 500
         LaunchedEffect(next?.ordinal, nextDismissed, duration, position) {
-            if (next != null && !nextDismissed && duration > 0 && duration - position <= 15_000) nextShown = true
+            if (next != null && !nextDismissed && duration > 0 && position >= creditsStartMs) nextShown = true
         }
-        LaunchedEffect(nextShown) {
-            if (nextShown && next != null) {
+        LaunchedEffect(nextShown, finished) {
+            if (nextShown && finished && next != null) {
                 countdown.animateTo(1f, androidx.compose.animation.core.tween(10_000, easing = androidx.compose.animation.core.LinearEasing))
                 save(); vm.stepEpisode(1)
             }
@@ -181,6 +185,7 @@ import top.anilibris.app.data.*
                 release = release,
                 next = next,
                 countdown = countdown,
+                finished = finished,
                 onPlayNow = { save(); vm.stepEpisode(1) },
                 onCancel = { nextDismissed = true; nextShown = false },
                 modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 96.dp)

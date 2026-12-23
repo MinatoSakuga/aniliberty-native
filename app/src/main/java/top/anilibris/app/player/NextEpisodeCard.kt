@@ -29,7 +29,7 @@ import top.anilibris.app.ui.PosterArt
 
 /** Карточка «Следующая серия» в конце текущей. [countdown] идёт от 0 до 1; по его завершении включается следующая серия. */
 @Composable
-fun NextEpisodeCard(release: Release?, next: Episode, countdown: Animatable<Float, AnimationVector1D>, onPlayNow: () -> Unit, onCancel: () -> Unit, modifier: Modifier = Modifier) {
+fun NextEpisodeCard(release: Release?, next: Episode, countdown: Animatable<Float, AnimationVector1D>, finished: Boolean, onPlayNow: () -> Unit, onCancel: () -> Unit, modifier: Modifier = Modifier) {
     val secondsLeft = kotlin.math.ceil(10f * (1f - countdown.value)).toInt().coerceIn(0, 10)
     Surface(
         modifier = modifier.width(280.dp).clickable(onClick = onPlayNow),
@@ -43,7 +43,7 @@ fun NextEpisodeCard(release: Release?, next: Episode, countdown: Animatable<Floa
                 Column(Modifier.weight(1f).padding(start = 12.dp)) {
                     Text(release?.name?.main ?: "AniLibris", fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text("Серия ${next.number}", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, fontSize = 13.sp, modifier = Modifier.padding(top = 3.dp))
-                    Text("Начнётся через $secondsLeft с", color = Color.White.copy(alpha = .7f), fontSize = 11.sp, modifier = Modifier.padding(top = 3.dp))
+                    Text(if (finished) "Начнётся через $secondsLeft с" else "Начнётся после титров", color = Color.White.copy(alpha = .7f), fontSize = 11.sp, modifier = Modifier.padding(top = 3.dp))
                 }
                 IconButton(onClick = onCancel) { Icon(Icons.Rounded.Close, "Не показывать", tint = Color.White) }
             }
