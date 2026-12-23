@@ -256,14 +256,14 @@ private fun NativeBottomBar(screen: Screen, hazeState: HazeState, searching: Boo
             .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom))
             .padding(horizontal = 12.dp, vertical = 8.dp)
     ) {
-        val reserve = 66.dp * reserveP           // 10dp отступ + кнопка 56dp
+        val reserve = 70.dp * reserveP           // 10dp отступ + кнопка 60dp
         val free = maxWidth - reserve
         val gap = 0.02f + 0.28f * moveP           // доля отступа от единицы ширины панели
         val unit = free / (1f + 2f * gap)
-        Row(Modifier.fillMaxWidth().height(56.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().height(60.dp), verticalAlignment = Alignment.CenterVertically) {
             Spacer(Modifier.width(unit * gap))
             Row(
-                Modifier.width(unit).height(56.dp)
+                Modifier.width(unit).height(60.dp)
                     .shadow(20.dp, pillShape, clip = false, ambientColor = Color.Black.copy(alpha = .40f), spotColor = Color.Black.copy(alpha = .50f))
                     .clip(pillShape)
                     .background(MaterialTheme.colorScheme.surface)
@@ -281,9 +281,9 @@ private fun NativeBottomBar(screen: Screen, hazeState: HazeState, searching: Boo
             }
             Spacer(Modifier.width(unit * gap))
             // Кнопка поиска: уменьшается к центру и уходит в себя.
-            Box(Modifier.width(reserve).height(56.dp), contentAlignment = Alignment.CenterEnd) {
+            Box(Modifier.width(reserve).height(60.dp), contentAlignment = Alignment.CenterEnd) {
                 Box(
-                    Modifier.requiredSize(56.dp).graphicsLayer { scaleX = circleP; scaleY = circleP; alpha = circleP },
+                    Modifier.requiredSize(60.dp).graphicsLayer { scaleX = circleP; scaleY = circleP; alpha = circleP },
                     contentAlignment = Alignment.Center
                 ) {
                     Box(
@@ -310,10 +310,10 @@ private fun NavPillItem(selected: Boolean, label: String, icon: ImageVector, onC
         shape = RoundedCornerShape(21.dp),
         color = pillBg,
         contentColor = fg,
-        modifier = Modifier.height(44.dp).pressTap(onClick = onClick)
+        modifier = Modifier.height(47.dp).pressTap(onClick = onClick)
     ) {
         Row(Modifier.padding(horizontal = 9.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(icon, label, Modifier.size(20.dp).graphicsLayer { scaleX = iconScale; scaleY = iconScale }, tint = fg)
+            Icon(icon, label, Modifier.size(21.dp).graphicsLayer { scaleX = iconScale; scaleY = iconScale }, tint = fg)
             AnimatedVisibility(
                 visible = selected,
                 modifier = Modifier.weight(1f, fill = false),
