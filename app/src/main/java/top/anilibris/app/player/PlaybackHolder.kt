@@ -27,7 +27,7 @@ object PlaybackHolder {
     /** Открыт ли экран плеера (нужно, чтобы включать картинку в картинке только при просмотре). */
     @Volatile var playerOpen = false
     /** Какая серия сейчас загружена в плеер (чтобы не продолжать с позиции чужой серии). */
-    @Volatile var episodeId = -1
+    @Volatile var episodeId: String? = null
     val inPip = MutableStateFlow(false)
 
     @Synchronized
