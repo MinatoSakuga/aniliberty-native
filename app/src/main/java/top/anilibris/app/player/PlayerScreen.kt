@@ -234,7 +234,11 @@ import top.anilibris.app.data.*
         val opening = request.episode.opening
         val openingStart = opening?.start ?: 0.0
         val openingStop = opening?.stop
-        if (!inPip && openingStop != null && openingStop > openingStart && position / 1000.0 >= openingStart && position / 1000.0 < openingStop && error == null) {
+        // Кнопка пропуска опенинга: только если автопропуск выключен, и только первые 10 секунд опенинга.
+        val inOpening = openingStop != null && openingStop > openingStart && position / 1000.0 >= openingStart && position / 1000.0 < openingStop
+        var openingWindowDone by remember(request.episode.id) { mutableStateOf(false) }
+        LaunchedEffect(inOpening) { if (inOpening && !openingWindowDone) { delay(10_000); openingWindowDone = true } }
+        if (!inPip && !settings.skipOpening && inOpening && !openingWindowDone && error == null) {
             Surface(onClick = { player.seekTo((openingStop * 1000).toLong()) }, modifier = Modifier.align(Alignment.BottomEnd).padding(end = 18.dp, bottom = 76.dp), shape = RoundedCornerShape(12.dp), color = Color.Black.copy(alpha = .6f), contentColor = Color.White) {
                 Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Rounded.FastForward, null, Modifier.size(16.dp))
