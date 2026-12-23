@@ -62,11 +62,19 @@ import top.anilibris.app.data.*
         item {
             Panel(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 8.dp)) {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                // Ряд 1: «Смотреть» и скачивание в одной панели. Ряд 2: «В коллекцию». Ряд 3: серии, избранное, колокольчик.
+                var showTitleDownloads by remember(id) { mutableStateOf(false) }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                     CapsuleButton("Смотреть", Modifier.weight(1f), icon = Icons.Rounded.PlayArrow) { vm.openEpisodes(id) }
+                    Box(Modifier.size(48.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary.copy(alpha = .12f)).pressTap { showTitleDownloads = true }, contentAlignment = Alignment.Center) {
+                        Icon(Icons.Rounded.Download, "Скачать серии", Modifier.size(22.dp), tint = AccentText)
+                    }
+                }
+                if (showTitleDownloads) DownloadSheet(vm, id) { showTitleDownloads = false }
+                if (updates.containsKey(id)) Text("Вышла новая серия ${updates[id]?.ordinal?.toInt() ?: ""}. Уже можно смотреть.", color = AccentText, fontSize = 11.sp, modifier = Modifier.padding(top = 8.dp))
+                Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                     CapsuleButton(kind?.title ?: "В коллекцию", Modifier.weight(1f), filled = false, icon = if (kind != null) Icons.Rounded.Check else Icons.Rounded.Add) { vm.openCollection(id) }
                 }
-                if (updates.containsKey(id)) Text("Вышла новая серия ${updates[id]?.ordinal?.toInt() ?: ""}. Уже можно смотреть.", color = AccentText, fontSize = 11.sp, modifier = Modifier.padding(top = 8.dp))
                 Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                     CapsuleButton("Все серии · ${episodes.size}", Modifier.weight(1f), filled = false, icon = Icons.Rounded.VideoLibrary) { vm.openEpisodes(id) }
                     FavoriteCountPill(favorite, release.favoritesCount) { vm.repo.toggleFavorite(id) }
