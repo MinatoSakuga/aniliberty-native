@@ -395,11 +395,11 @@ fun FavoriteHeart(favorite: Boolean, onClick: () -> Unit, size: Dp = 52.dp, icon
 
 /** Кнопка-капсула в стиле панелек: заполненная (акцент) или белая панелька, опционально с иконкой. */
 @Composable
-fun CapsuleButton(text: String, modifier: Modifier = Modifier, filled: Boolean = true, icon: ImageVector? = null, enabled: Boolean = true, onClick: () -> Unit) {
+fun CapsuleButton(text: String, modifier: Modifier = Modifier, filled: Boolean = true, icon: ImageVector? = null, enabled: Boolean = true, height: Dp = 52.dp, onClick: () -> Unit) {
     val capsule = RoundedCornerShape(50)
     val bg = if (filled) MaterialTheme.colorScheme.primary else LocalAppPalette.current.surface
     val fg = if (filled) MaterialTheme.colorScheme.onPrimary else TextPrimary
-    val shaped = modifier.height(52.dp).then(
+    val shaped = modifier.height(height).then(
         if (enabled) Modifier.shadow(if (filled) 14.dp else 18.dp, capsule, clip = false, ambientColor = Color.Black.copy(alpha = .34f), spotColor = Color.Black.copy(alpha = .44f))
         else Modifier.alpha(.4f)
     ).clip(capsule).background(bg)
