@@ -64,6 +64,8 @@ import top.anilibris.app.data.*
     val episodes = remember(request.releaseId, request.episode.id) { vm.playerEpisodes(request.releaseId) }
     val index = episodes.indexOfFirst { it.ordinal == request.episode.ordinal }
     var quality by remember(request.episode.id) { mutableIntStateOf(if (request.episode.hls720 != null) 720 else if (request.episode.hls1080 != null) 1080 else 480) }
+    // «720+» и «1080+» — тот же поток, но с повышением чёткости на устройстве.
+    var sharp by remember(request.episode.id) { mutableStateOf(false) }
     var speed by remember(request.episode.id) { mutableFloatStateOf(1f) }
     var retry by remember(request.episode.id) { mutableIntStateOf(0) }
     val player = remember(request.episode.id) {
@@ -117,6 +119,10 @@ import top.anilibris.app.data.*
         }
         player.addListener(listener)
         onDispose { save(); player.removeListener(listener); player.release(); view.keepScreenOn = false }
+    }
+    // Эффект резкости подключается к плееру; без «+» эффекта нет и картинка идёт как обычно.
+    LaunchedEffect(sharp, quality) {
+        player.setVideoEffects(if (sharp) listOf(SharpenEffect(if (quality == 720) 0.35f else 0.25f)) else emptyList())
     }
     LaunchedEffect(request.episode.id, quality, retry) {
         error = null; buffering = true
@@ -245,8 +251,8 @@ import top.anilibris.app.data.*
                     }
                     Text("Качество", color = Color.White.copy(alpha = .6f), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 6.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        listOf(1080, 720, 480).forEach { q ->
-                            PlayerCapsule("${q}p", q == quality, Modifier.weight(1f), enabled = request.episode.url(q) != null) { save(); quality = q }
+                        listOf(1080 to true, 1080 to false, 720 to true, 720 to false, 480 to false).forEach { (q, plus) ->
+                            PlayerCapsule(if (plus) "${q}+" else "${q}p", q == quality && plus == sharp, Modifier.weight(1f), enabled = request.episode.url(q) != null) { save(); quality = q; sharp = plus }
                         }
                     }
                 }
