@@ -74,6 +74,8 @@ import top.anilibris.app.data.*
     }
     var playing by remember { mutableStateOf(true) }
     var buffering by remember { mutableStateOf(true) }
+    // Серия доиграла до конца по событию плеера (надёжнее сравнения позиции с длительностью).
+    var ended by remember(request.episode.id) { mutableStateOf(false) }
     var position by remember { mutableLongStateOf(request.resumeMs) }
     var duration by remember { mutableLongStateOf(((request.episode.duration ?: 0.0) * 1000).toLong()) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -109,7 +111,7 @@ import top.anilibris.app.data.*
                     duration = player.duration.coerceAtLeast(0)
                     if (!opened) { opened = true; vm.repo.markOpened(request.releaseId, request.episode, player.currentPosition, player.duration) }
                 }
-                if (state == Player.STATE_ENDED) save(true)
+                if (state == Player.STATE_ENDED) { ended = true; save(true) }
             }
             override fun onPlayerError(e: PlaybackException) { error = "Не удалось загрузить видео. Проверьте интернет или выберите другое качество."; buffering = false }
         }
@@ -170,7 +172,7 @@ import top.anilibris.app.data.*
         val countdown = remember(request.episode.id) { androidx.compose.animation.core.Animatable(0f) }
         val creditsStartMs = request.episode.ending?.start?.takeIf { it > 0 }?.let { (it * 1000).toLong() }
             ?: (duration - 90_000).coerceAtLeast(0L)
-        val finished = duration > 0 && position >= duration - 500
+        val finished = ended || (duration > 0 && position >= duration - 500)
         LaunchedEffect(next?.ordinal, nextDismissed, duration, position) {
             if (next != null && !nextDismissed && duration > 0 && position >= creditsStartMs) nextShown = true
         }
