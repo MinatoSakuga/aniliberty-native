@@ -108,6 +108,12 @@ object Downloads {
         .setCacheWriteDataSinkFactory(null)
         .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
 
+    /** Для скачанных серий: только читает кэш, в сеть не ходит (перемотка не догружает). */
+    fun offlineDataSource(): CacheDataSource.Factory = CacheDataSource.Factory()
+        .setCache(cache)
+        .setUpstreamDataSourceFactory(null)
+        .setCacheWriteDataSinkFactory(null)
+
     /** Открыть пакет: до вызова endBatch() он не считается завершённым, даже если серии ещё не добавлены. */
     fun beginBatch() {
         batchIds.clear()

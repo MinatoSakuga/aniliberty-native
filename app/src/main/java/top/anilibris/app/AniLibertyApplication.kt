@@ -20,5 +20,10 @@ class AniLibrisApplication : Application() {
         super.onCreate()
         EpisodeNotifications.ensureChannel(this)
         Downloads.init(this)
+        registerReceiver(object : android.content.BroadcastReceiver() {
+            override fun onReceive(context: android.content.Context?, intent: android.content.Intent?) {
+                top.anilibris.app.player.PlaybackHolder.pauseOnScreenOff()
+            }
+        }, android.content.IntentFilter(android.content.Intent.ACTION_SCREEN_OFF))
     }
 }

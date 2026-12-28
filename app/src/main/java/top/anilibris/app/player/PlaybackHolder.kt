@@ -71,6 +71,9 @@ object PlaybackHolder {
         runCatching { boost?.apply { setTargetGain(boostMb); enabled = boostMb > 0 } }
     }
 
+    /** Экран выключен — ставим на паузу (звук в фоне не играет, пока пользователь не вернётся). */
+    fun pauseOnScreenOff() { player?.pause() }
+
     /** Полностью останавливает воспроизведение и убирает серию из плеера. */
     fun stop() { player?.let { it.stop(); it.clearMediaItems() } }
 }

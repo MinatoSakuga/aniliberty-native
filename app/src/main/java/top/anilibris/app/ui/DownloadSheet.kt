@@ -25,6 +25,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material3.*
@@ -108,7 +109,13 @@ import top.anilibris.app.download.Downloads
                         info = info,
                         checked = episode.ordinal in chosen,
                         onToggle = { if (episode.ordinal in selected) selected.remove(episode.ordinal) else selected.add(episode.ordinal) },
-                        onRemove = { vm.removeDownload(id, episode.ordinal) }
+                        onRemove = { vm.removeDownload(id, episode.ordinal) },
+                        onCancel = {
+                            val state = stateOf(episode.ordinal)
+                            // Ожидание, скачивание или ошибка: отменяем и удаляем, что успело скачаться. Иначе — снимаем выбор.
+                            if (state == Download.STATE_QUEUED || state == Download.STATE_DOWNLOADING || state == Download.STATE_STOPPED || state == Download.STATE_FAILED) vm.removeDownload(id, episode.ordinal)
+                            else selected.remove(episode.ordinal)
+                        }
                     )
                 }
             }
@@ -139,7 +146,7 @@ private fun SheetCapsule(label: String, selected: Boolean, modifier: Modifier = 
 }
 
 @Composable
-private fun DownloadRow(episode: Episode, info: DownloadInfo?, checked: Boolean, onToggle: () -> Unit, onRemove: () -> Unit) {
+private fun DownloadRow(episode: Episode, info: DownloadInfo?, checked: Boolean, onToggle: () -> Unit, onRemove: () -> Unit, onCancel: () -> Unit) {
     val done = info?.done == true
     val failed = info?.state == Download.STATE_FAILED
     val busy = info?.state == Download.STATE_QUEUED || info?.state == Download.STATE_DOWNLOADING || info?.state == Download.STATE_STOPPED
@@ -178,10 +185,25 @@ private fun DownloadRow(episode: Episode, info: DownloadInfo?, checked: Boolean,
                     Spacer(Modifier.width(10.dp))
                     Icon(Icons.Rounded.CheckCircle, "Скачано", Modifier.size(26.dp), tint = MaterialTheme.colorScheme.primary)
                 }
-                busy -> CircularProgressIndicator(Modifier.size(22.dp), color = AccentText, strokeWidth = 2.dp)
-                else -> CheckBox(checked = checked, fill = fill, ring = ring)
+                busy -> Row(verticalAlignment = Alignment.CenterVertically) {
+                    CircularProgressIndicator(Modifier.size(22.dp), color = AccentText, strokeWidth = 2.dp)
+                    Spacer(Modifier.width(10.dp))
+                    CancelDot(onCancel)
+                }
+                else -> Row(verticalAlignment = Alignment.CenterVertically) {
+                    CancelDot(onCancel)
+                    Spacer(Modifier.width(10.dp))
+                    CheckBox(checked = checked, fill = fill, ring = ring)
+                }
             }
         }
+    }
+}
+
+@Composable
+private fun CancelDot(onClick: () -> Unit) {
+    Box(Modifier.size(30.dp).clip(CircleShape).background(SurfaceHigh).pressTap(onClick = onClick), contentAlignment = Alignment.Center) {
+        Icon(Icons.Rounded.Close, "Отменить", Modifier.size(16.dp), tint = TextSecondary)
     }
 }
 

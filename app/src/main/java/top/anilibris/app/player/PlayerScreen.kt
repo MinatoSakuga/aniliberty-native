@@ -75,8 +75,13 @@ import top.anilibris.app.data.*
     val episodes = remember(request.releaseId, request.episode.id) { vm.playerEpisodes(request.releaseId) }
     val index = episodes.indexOfFirst { it.ordinal == request.episode.ordinal }
     // Качество по умолчанию из настроек; если его нет у серии — прежний выбор (720, затем 1080, затем 480).
+    // Скачанная серия: играем её сохранённое качество из кэша, без сети.
+    val offlineCopy = remember(request.episode.id) {
+        top.anilibris.app.download.OfflineStore.load(context, request.releaseId)?.episodes?.firstOrNull { it.completed && it.episode.ordinal == request.episode.ordinal }
+    }
+    fun urlFor(q: Int): String? = if (offlineCopy != null) offlineCopy.url.takeIf { q == offlineCopy.quality } else request.episode.url(q)
     val preferred = remember(request.episode.id, settings.defaultQuality) { preferredQuality(request.episode, settings.defaultQuality) }
-    var quality by remember(request.episode.id) { mutableIntStateOf(preferred?.first ?: if (request.episode.hls720 != null) 720 else if (request.episode.hls1080 != null) 1080 else 480) }
+    var quality by remember(request.episode.id) { mutableIntStateOf(offlineCopy?.quality ?: preferred?.first ?: if (request.episode.hls720 != null) 720 else if (request.episode.hls1080 != null) 1080 else 480) }
     // «720+» и «1080+» — тот же поток, но с повышением чёткости на устройстве.
     var sharp by remember(request.episode.id) { mutableStateOf(preferred?.second ?: false) }
     var speed by remember(request.episode.id) { mutableFloatStateOf(1f) }
@@ -152,12 +157,12 @@ import top.anilibris.app.data.*
     }
     LaunchedEffect(request.episode.id, quality, retry) {
         error = null; buffering = true
-        val url = request.episode.url(quality)
+        val url = urlFor(quality)
         if (url == null) { error = "Это качество недоступно"; buffering = false; return@LaunchedEffect }
         val sameEpisode = PlaybackHolder.episodeId == request.episode.id
         PlaybackHolder.episodeId = request.episode.id
         val resume = if (sameEpisode && player.currentPosition > 1000) player.currentPosition else request.resumeMs
-        val source = HlsMediaSource.Factory(top.anilibris.app.download.Downloads.playbackDataSource()).createMediaSource(MediaItem.fromUri(url))
+        val source = HlsMediaSource.Factory(if (offlineCopy != null) top.anilibris.app.download.Downloads.offlineDataSource() else top.anilibris.app.download.Downloads.playbackDataSource()).createMediaSource(MediaItem.fromUri(url))
         player.setMediaSource(source); player.prepare(); if (resume > 0) player.seekTo(resume); player.playWhenReady = true; player.setPlaybackSpeed(speed)
     }
     LaunchedEffect(player) { while (true) { delay(250); if (!seeking) position = player.currentPosition.coerceAtLeast(0); if (player.duration > 0) duration = player.duration; if (Rules.shouldSkipOpening(position, request.episode.opening, settings.skipOpening)) { player.seekTo(((request.episode.opening?.stop ?: 0.0) * 1000).toLong()); vm.repo.message("Опенинг пропущен") } } }
@@ -177,8 +182,14 @@ import top.anilibris.app.data.*
             var side = 0
             var level = 0f
             var allowBoost = false
+            var active = false
             detectVerticalDragGestures(
                 onDragStart = { off ->
+                    // Зоны: только средняя часть высоты и узкие полосы у краёв, чтобы не мешать системным жестам.
+                    val fx = off.x / size.width
+                    val fy = off.y / size.height
+                    active = fy in 0.2f..0.8f && (fx in 0.06f..0.35f || fx in 0.65f..0.94f)
+                    if (!active) return@detectVerticalDragGestures
                     side = if (off.x < size.width / 2f) 0 else 1
                     level = if (side == 0) currentBrightness(activity, context)
                     else if (PlaybackHolder.boostMb > 0) Math.pow(10.0, PlaybackHolder.boostMb / 2000.0).toFloat()
@@ -187,6 +198,7 @@ import top.anilibris.app.data.*
                     allowBoost = side == 1 && level >= 0.999f
                 },
                 onVerticalDrag = { change, dragAmount ->
+                    if (!active) return@detectVerticalDragGestures
                     change.consume()
                     if (side == 0) {
                         level = (level - dragAmount / size.height * 1.5f).coerceIn(0f, 1f)
@@ -330,7 +342,7 @@ import top.anilibris.app.data.*
                     Text("Качество", color = Color.White.copy(alpha = .6f), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 6.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         listOf(1080 to true, 1080 to false, 720 to true, 720 to false, 480 to false).forEach { (q, plus) ->
-                            PlayerCapsule(if (plus) "${q}+" else "${q}p", q == quality && plus == sharp, Modifier.weight(1f), enabled = request.episode.url(q) != null) { save(); quality = q; sharp = plus }
+                            PlayerCapsule(if (plus) "${q}+" else "${q}p", q == quality && plus == sharp, Modifier.weight(1f), enabled = urlFor(q) != null) { save(); quality = q; sharp = plus }
                         }
                     }
                 }

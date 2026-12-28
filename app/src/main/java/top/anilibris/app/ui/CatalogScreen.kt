@@ -82,9 +82,10 @@ import top.anilibris.app.data.*
             val entry = continueEntry; val release = continueRelease
             if (entry != null && release != null) Panel(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 8.dp)) {
                 // Тап по любой части, кроме «play» и крестика, — список серий. «play» — последняя просмотренная серия.
-                Row(Modifier.fillMaxWidth().pressTap { vm.openEpisodes(release.id) }.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    PosterArt(release, Modifier.size(54.dp, 74.dp).clip(RoundedCornerShape(14.dp)))
-                    Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    // Постер открывает тайтл, название и текст — список серий, «play» — продолжить, крестик — скрыть.
+                    PosterArt(release, Modifier.size(54.dp, 74.dp).clip(RoundedCornerShape(14.dp)).pressTap { vm.openDetail(release.id) })
+                    Column(Modifier.weight(1f).padding(start = 12.dp).pressTap { vm.openEpisodes(release.id) }) {
                         Text("Продолжить просмотр", color = AccentText, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                         Text(release.name.main, color = TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 3.dp))
                         Text("${entry.ordinal.toInt()} серия", color = TextSecondary, fontSize = 10.sp, modifier = Modifier.padding(top = 4.dp))
