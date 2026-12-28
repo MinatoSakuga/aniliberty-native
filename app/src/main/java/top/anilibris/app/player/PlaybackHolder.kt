@@ -71,6 +71,9 @@ object PlaybackHolder {
         runCatching { boost?.apply { setTargetGain(boostMb); enabled = boostMb > 0 } }
     }
 
+    /** Приложение ушло в фон без картинки в картинке — серия на паузу. */
+    fun pauseBackground() { player?.pause() }
+
     /** Экран выключен — ставим на паузу (звук в фоне не играет, пока пользователь не вернётся). */
     fun pauseOnScreenOff() { player?.pause() }
 
@@ -82,6 +85,10 @@ object PlaybackHolder {
 class PlaybackService : androidx.media3.session.MediaSessionService() {
     override fun onCreate() {
         super.onCreate()
+        // Своя маленькая иконка для уведомления плеера: стандартная не всегда видна в строке статуса.
+        val notification = androidx.media3.session.DefaultMediaNotificationProvider.Builder(this).build()
+        notification.setSmallIcon(top.anilibris.app.R.drawable.ic_notification)
+        setMediaNotificationProvider(notification)
         addSession(PlaybackHolder.session(this))
     }
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = PlaybackHolder.session(this)

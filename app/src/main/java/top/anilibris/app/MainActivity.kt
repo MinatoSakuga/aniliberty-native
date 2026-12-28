@@ -115,6 +115,8 @@ class MainActivity : ComponentActivity() {
     }
     override fun onStop() {
         super.onStop()
+        // Без картинки в картинке фоновое воспроизведение не нужно: при сворачивании серия ставится на паузу.
+        if (!isInPictureInPictureMode) PlaybackHolder.pauseBackground()
         (application as AniLibrisApplication).container.repository.store.syncLauncherIcon()
     }
     override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); setIntent(intent); incoming.value = intent.getIntExtra("release_id", -1).takeIf { it > 0 } }
