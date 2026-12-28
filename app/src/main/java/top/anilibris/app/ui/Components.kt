@@ -12,6 +12,10 @@ import androidx.compose.runtime.*
 import java.io.File
 import android.net.Uri
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import kotlin.math.sin
+import kotlin.random.Random
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.Spring
@@ -195,12 +199,37 @@ fun AppGhostButton(text: String, modifier: Modifier = Modifier, enabled: Boolean
     CapsuleButton(text, modifier, filled = false, enabled = enabled, onClick = onClick)
 
 /** Шапка «логотип + AniLibris + аватар»: одна панелька, которая по тапу на аватар разворачивается вниз, как спойлер. */
+private class SnowFlake(val x0: Float, val y0: Float, val speed: Float, val sway: Float, val phase: Float, val radius: Float, val alpha: Float)
+
+// Мелкие снежинки внутри капсулы шапки. Позиции считаются от времени, поэтому состояние не меняется и перерисовывается только слой.
+@Composable
+private fun HeaderSnow(modifier: Modifier) {
+    val dark = LocalAppPalette.current.dark
+    val tint = if (dark) Color.White else Color(0xFF7F9FD8)
+    val flakes = remember { List(18) { SnowFlake(Random.nextFloat(), Random.nextFloat(), 0.04f + Random.nextFloat() * 0.07f, 0.5f + Random.nextFloat() * 1.5f, Random.nextFloat() * 6.28f, 0.7f + Random.nextFloat() * 1.4f, 0.35f + Random.nextFloat() * 0.5f) } }
+    val time by produceState(0f) {
+        val start = withFrameNanos { it }
+        while (true) { withFrameNanos { value = (it - start) / 1_000_000_000f } }
+    }
+    Box(modifier.drawBehind {
+        val t = time
+        flakes.forEach { f ->
+            val y = ((f.y0 + t * f.speed) % 1f) * size.height
+            val x = (f.x0 + sin(t * f.sway + f.phase) * 0.015f) * size.width
+            drawCircle(tint.copy(alpha = f.alpha), radius = f.radius.dp.toPx(), center = Offset(x, y))
+        }
+    })
+}
+
 @Composable
 fun AppHeader(account: top.anilibris.app.data.Profile?, localAvatarPath: String?, expanded: Boolean, onAccount: () -> Unit, menu: @Composable () -> Unit) {
     // Капсула в свёрнутом виде, при раскрытии углы чуть собираются — панелька выглядит «раскрытой».
     val radius by animateDpAsState(if (expanded) 24.dp else 30.dp, mtween(420, easing = IosEasing), label = "headerRadius")
     Panel(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), shape = RoundedCornerShape(radius)) {
         Column(Modifier.fillMaxWidth()) {
+            // Снег падает только внутри свёрнутой строки: слой занимает её высоту, раскрытая шторка снизу не затрагивается.
+            Box(Modifier.fillMaxWidth()) {
+            HeaderSnow(Modifier.matchParentSize())
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Brand(Modifier.padding(top = 2.dp).size(35.dp))
                 Column(Modifier.weight(1f).padding(start = 10.dp)) {
@@ -214,6 +243,7 @@ fun AppHeader(account: top.anilibris.app.data.Profile?, localAvatarPath: String?
                         else Icon(Icons.Rounded.Person, "Профиль", Modifier.size(18.dp), tint = AccentText)
                     }
                 }
+            }
             }
             // Раскрывающаяся часть: кнопки профиля внутри той же панельки.
             AnimatedVisibility(
