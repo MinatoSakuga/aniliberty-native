@@ -17,11 +17,14 @@ import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.datasource.cache.CacheDataSource
 import androidx.media3.datasource.cache.NoOpCacheEvictor
 import androidx.media3.datasource.cache.SimpleCache
+import androidx.media3.exoplayer.hls.offline.HlsDownloader
+import androidx.media3.common.MediaItem
 import androidx.media3.exoplayer.offline.Download
 import androidx.media3.exoplayer.offline.DownloadManager
 import androidx.media3.exoplayer.offline.DownloadRequest
 import androidx.media3.exoplayer.offline.DownloadService
 import androidx.media3.exoplayer.scheduler.Requirements
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -71,11 +74,13 @@ object Downloads {
         upstream = DefaultHttpDataSource.Factory().setUserAgent(USER_AGENT).setConnectTimeoutMs(20_000).setReadTimeoutMs(30_000).setAllowCrossProtocolRedirects(true)
         downloadManager = DownloadManager(appContext, database, cache, upstream, Executors.newFixedThreadPool(2))
         downloadManager.setMaxParallelDownloads(1)
-        downloadManager.setRequirements(Requirements(Requirements.NETWORK))
+        downloadManager.setRequirements(currentRequirements())
         downloadManager.addListener(object : DownloadManager.Listener {
             override fun onInitialized(downloadManager: DownloadManager) = publish()
             override fun onDownloadChanged(downloadManager: DownloadManager, download: Download, finalException: Exception?) {
                 if (finalException != null) errors[download.request.id] = finalException.message ?: finalException.javaClass.simpleName
+                if (download.state == Download.STATE_FAILED) scheduleRetry(download.request)
+                if (download.state == Download.STATE_COMPLETED) retries.remove(download.request.id)
                 remember(download)
                 publish()
                 finishBatchIfDone()
@@ -100,6 +105,46 @@ object Downloads {
     }
 
     fun manager(): DownloadManager = downloadManager
+
+    // Правило сети для загрузок. По умолчанию — любая сеть.
+    private var wifiOnly = false
+    private val retries = mutableMapOf<String, Int>()
+
+    /** Переключает правило сети: только Wi-Fi или любая сеть. Текущая загрузка продолжится, когда сеть подойдёт. */
+    fun setWifiOnly(value: Boolean) {
+        wifiOnly = value
+        if (::downloadManager.isInitialized) downloadManager.setRequirements(currentRequirements())
+    }
+
+    private fun currentRequirements() = Requirements(if (wifiOnly) Requirements.NETWORK_UNMETERED else Requirements.NETWORK)
+
+    // Смена сети (Wi-Fi <-> мобильный) обрывает соединение, и загрузка уходит в «ошибку». Перезапускаем её сами,
+    // уже скачанные куски остаются в кэше. До 5 попыток на серию.
+    private fun scheduleRetry(request: DownloadRequest) {
+        val id = request.id
+        val n = retries.getOrDefault(id, 0)
+        if (n >= 5) return
+        retries[id] = n + 1
+        MainScope().launch {
+            delay(4_000L * (n + 1))
+            if (::downloadManager.isInitialized) downloadManager.addDownload(request)
+        }
+    }
+
+    /** Предзагрузка: докачивает начало серии в общий кэш, не больше maxBytes. Плеер потом читает эти куски из кэша. */
+    fun prefetch(url: String, maxBytes: Long = 60L * 1024 * 1024) {
+        if (!::downloadManager.isInitialized) return
+        if (!currentRequirements().checkRequirements(appContext)) return
+        MainScope().launch(Dispatchers.IO) {
+            try {
+                val factory = CacheDataSource.Factory().setCache(cache).setUpstreamDataSourceFactory(upstream)
+                val downloader = HlsDownloader(MediaItem.fromUri(url), factory)
+                downloader.download { _, bytes, _ -> if (bytes > maxBytes) downloader.cancel() }
+            } catch (e: Exception) {
+                // Предзагрузка — необязательная: ошибки не показываем.
+            }
+        }
+    }
 
     /** Источник для плеера: читает уже скачанные куски и ничего нового не пишет. */
     fun playbackDataSource(): CacheDataSource.Factory = CacheDataSource.Factory()

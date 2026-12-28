@@ -43,6 +43,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
     init {
         repository.start()
+        // Правило сети для загрузок следует за настройкой.
+        viewModelScope.launch { repository.settings.collect { top.anilibris.app.download.Downloads.setWifiOnly(it.downloadWifiOnly) } }
         val cm = getApplication<Application>().getSystemService(android.net.ConnectivityManager::class.java)
         cm?.registerDefaultNetworkCallback(object : android.net.ConnectivityManager.NetworkCallback() {
             override fun onCapabilitiesChanged(network: android.net.Network, caps: android.net.NetworkCapabilities) {

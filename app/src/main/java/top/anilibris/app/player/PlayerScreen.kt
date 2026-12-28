@@ -279,6 +279,17 @@ import top.anilibris.app.data.*
         LaunchedEffect(next?.ordinal, nextDismissed, duration, position) {
             if (next != null && !nextDismissed && duration > 0 && position >= creditsStartMs) nextShown = true
         }
+        // Предзагрузка: когда текущая серия прошла примерно 80 %, докачиваем начало следующей (если включено).
+        LaunchedEffect(request.episode.id, settings.preloadNext) {
+            if (!settings.preloadNext || next == null) return@LaunchedEffect
+            while (true) {
+                delay(3_000)
+                if (player.duration > 0 && player.currentPosition > player.duration * 0.8) {
+                    next.url(quality)?.let { top.anilibris.app.download.Downloads.prefetch(it) }
+                    break
+                }
+            }
+        }
         LaunchedEffect(nextShown, finished) {
             if (nextShown && finished && next != null) {
                 countdown.animateTo(1f, androidx.compose.animation.core.tween(10_000, easing = androidx.compose.animation.core.LinearEasing))
@@ -321,6 +332,7 @@ import top.anilibris.app.data.*
                             Text("${formatTime(position / 1000.0)} / ${formatTime(duration / 1000.0)}", color = Color.White.copy(alpha = .85f), fontSize = 12.sp, fontWeight = FontWeight.Medium)
                             Spacer(Modifier.weight(1f))
                             PlayerBarIcon(Icons.Rounded.Bedtime, "Таймер сна") { panel = "sleep" }
+                            PlayerBarIcon(Icons.Rounded.CloudDownload, "Предзагрузка следующей серии") { panel = "preload" }
                             PlayerBarIcon(Icons.Rounded.PictureInPicture, "Картинка в картинке") { activity?.enterPip() }
                             PlayerBarIcon(Icons.Rounded.Lock, "Заблокировать") { locked = true; controls = true }
                             PlayerBarIcon(Icons.Rounded.AspectRatio, "Масштаб") {
@@ -373,6 +385,16 @@ import top.anilibris.app.data.*
                         sleepEndsAt = null
                         panel = null
                         vm.repo.message("Таймер сна выключен")
+                    }
+                }
+            }
+            if (panel == "preload") {
+                Column(Modifier.align(Alignment.Center).width(320.dp).clip(RoundedCornerShape(22.dp)).background(Color(0xF2191A1F)).pointerInput(Unit) { detectTapGestures { } }.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("Предзагрузка", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                    Text("Когда до конца серии остаётся немного, в фоне докачивается начало следующей (до 60 МБ).", color = Color.White.copy(alpha = .6f), fontSize = 12.sp)
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text("Следующая серия", color = Color.White, fontSize = 14.sp, modifier = Modifier.weight(1f))
+                        Switch(checked = settings.preloadNext, onCheckedChange = { value -> vm.repo.store.updateSettings { it.copy(preloadNext = value) } })
                     }
                 }
             }

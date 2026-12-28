@@ -79,6 +79,7 @@ import top.anilibris.app.MainViewModel
             item {
                 SettingsLabel("ПЛЕЕР И КОНТЕНТ")
                 SettingsRow("Автопропуск опенинга", "По таймкодам серии из AniLiberty", settings.skipOpening) { value -> vm.repo.store.updateSettings { it.copy(skipOpening = value) } }
+                SettingsRow("Загружать только по Wi-Fi", "Выключено: загрузки идут и по мобильному интернету. При смене сети загрузка продолжается сама.", settings.downloadWifiOnly) { value -> vm.repo.store.updateSettings { it.copy(downloadWifiOnly = value) } }
                 SettingsValueRow("Качество по умолчанию", "Нажмите, чтобы выбрать. Если у серии нет этого качества, откроется ближайшее доступное", settings.defaultQuality) {
                     val options = listOf("1080+", "1080", "720+", "720", "480")
                     val next = options[(options.indexOf(settings.defaultQuality).takeIf { it >= 0 } ?: -1).plus(1) % options.size]

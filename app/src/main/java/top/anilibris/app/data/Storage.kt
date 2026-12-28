@@ -22,6 +22,10 @@ import javax.crypto.spec.GCMParameterSpec
     val scheduleGrid: Boolean = false,
     val hideAdult: Boolean = false,
     val skipOpening: Boolean = false,
+    /** Загрузки только по Wi-Fi. Выключено — качаем и по мобильному интернету. */
+    val downloadWifiOnly: Boolean = false,
+    /** Предзагрузка: когда до конца серии остаётся немного, в фоне докачивается начало следующей (до 60 МБ). */
+    val preloadNext: Boolean = false,
     /** Качество по умолчанию: 1080+, 1080, 720+, 720, 480. */
     val defaultQuality: String = "720",
     val reduceMotion: Boolean = false,
