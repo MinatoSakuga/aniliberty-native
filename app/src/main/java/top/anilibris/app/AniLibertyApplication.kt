@@ -28,8 +28,8 @@ class AniLibrisApplication : Application() {
         }, android.content.IntentFilter(android.content.Intent.ACTION_SCREEN_OFF))
         // Виджет «Продолжить просмотр» обновляется при каждом изменении истории, каталога или настроек.
         kotlinx.coroutines.MainScope().launch {
-            kotlinx.coroutines.flow.combine(container.repository.library, container.repository.releases, container.repository.settings) { _, _, _ -> Unit }
-                .collect { top.anilibris.app.widget.ContinueWidget.refresh(this@AniLibrisApplication) }
+            kotlinx.coroutines.flow.combine(container.repository.library, container.repository.releases, container.repository.home, container.repository.settings) { _, _, _, _ -> Unit }
+                .collect { top.anilibris.app.widget.ScheduleWidget.refresh(this@AniLibrisApplication) }
         }
     }
 }
