@@ -125,12 +125,12 @@ object ContinueWidget {
     }
 
     private fun roundedPoster(src: Bitmap): Bitmap {
-        val w = 216
-        val h = 296
+        val w = 252
+        val h = 336
         val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(out)
         val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-        canvas.drawRoundRect(RectF(0f, 0f, w.toFloat(), h.toFloat()), 56f, 56f, paint)
+        canvas.drawRoundRect(RectF(0f, 0f, w.toFloat(), h.toFloat()), 64f, 64f, paint)
         paint.xfermode = PorterDuffXfermode(PorterDuff.Mode.SRC_IN)
         val scale = maxOf(w.toFloat() / src.width, h.toFloat() / src.height)
         val dw = src.width * scale
@@ -141,7 +141,7 @@ object ContinueWidget {
 
     /** Круглая кнопка «play» в цвете акцента. */
     private fun playBitmap(context: Context, accent: Int): Bitmap {
-        val size = (44 * context.resources.displayMetrics.density).toInt()
+        val size = (52 * context.resources.displayMetrics.density).toInt()
         val out = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(out)
         val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = accent }
