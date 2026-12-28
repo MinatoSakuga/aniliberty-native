@@ -73,6 +73,8 @@ import top.anilibris.app.ui.*
 
 class MainActivity : ComponentActivity() {
     private val incoming = MutableStateFlow<Int?>(null)
+    // Нажатие «play» на виджете: сразу продолжить последнюю серию тайтла.
+    private val continueIncoming = MutableStateFlow<Int?>(null)
     // Если открыт плеер и серия играет, при уходе из приложения окно уходит в картинку в картинке.
     override fun onUserLeaveHint() {
         super.onUserLeaveHint()
@@ -96,6 +98,7 @@ class MainActivity : ComponentActivity() {
         )
         if (Build.VERSION.SDK_INT >= 29) window.isNavigationBarContrastEnforced = false
         incoming.value = intent?.getIntExtra("release_id", -1)?.takeIf { it > 0 }
+        continueIncoming.value = intent?.getIntExtra("continue_release", -1)?.takeIf { it > 0 }
         setContent {
             val vm: MainViewModel = viewModel(); val settings by vm.repo.settings.collectAsStateWithLifecycle(); val player by vm.player.collectAsStateWithLifecycle()
             DisposableEffect(player != null) {
@@ -109,7 +112,7 @@ class MainActivity : ComponentActivity() {
                 // Фон окна = фон приложения, чтобы за прозрачными барами не просвечивал тёмный цвет темы по умолчанию.
                 val windowBg = Bg.toArgb()
                 SideEffect { window.decorView.setBackgroundColor(windowBg) }
-                AppRoot(vm, incoming)
+                AppRoot(vm, incoming, continueIncoming)
             }
         }
     }
@@ -119,11 +122,15 @@ class MainActivity : ComponentActivity() {
         if (!isInPictureInPictureMode) PlaybackHolder.pauseBackground()
         (application as AniLibrisApplication).container.repository.store.syncLauncherIcon()
     }
-    override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); setIntent(intent); incoming.value = intent.getIntExtra("release_id", -1).takeIf { it > 0 } }
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent); setIntent(intent)
+        incoming.value = intent.getIntExtra("release_id", -1).takeIf { it > 0 }
+        continueIncoming.value = intent.getIntExtra("continue_release", -1).takeIf { it > 0 }
+    }
 }
 
 @Composable
-private fun AppRoot(vm: MainViewModel, incoming: MutableStateFlow<Int?>) {
+private fun AppRoot(vm: MainViewModel, incoming: MutableStateFlow<Int?>, continueIncoming: MutableStateFlow<Int?>) {
     val screen by vm.screen.collectAsStateWithLifecycle()
     val detail by vm.detailId.collectAsStateWithLifecycle()
     val player by vm.player.collectAsStateWithLifecycle()
@@ -147,6 +154,7 @@ private fun AppRoot(vm: MainViewModel, incoming: MutableStateFlow<Int?>) {
 
     LaunchedEffect(Unit) { vm.repo.messages.collect { snackbar.showSnackbar(it) } }
     LaunchedEffect(Unit) { incoming.collect { id -> if (id != null) { gateSkipped = true; vm.openReleaseExtra(id); incoming.value = null } } }
+    LaunchedEffect(Unit) { continueIncoming.collect { id -> if (id != null) { gateSkipped = true; vm.continueRelease(id); continueIncoming.value = null } } }
     BackHandler(enabled = player != null || (!offline && (vm.canBack || account))) { if (player != null) vm.closePlayer() else if (account) vm.dismissAccount() else vm.back() }
 
     Box(Modifier.fillMaxSize().background(Bg)) {

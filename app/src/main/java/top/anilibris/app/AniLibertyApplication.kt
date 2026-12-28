@@ -1,5 +1,6 @@
 package top.anilibris.app
 
+import kotlinx.coroutines.launch
 import android.app.Application
 import android.content.Context
 import top.anilibris.app.data.AniLibrisApi
@@ -25,5 +26,10 @@ class AniLibrisApplication : Application() {
                 top.anilibris.app.player.PlaybackHolder.pauseOnScreenOff()
             }
         }, android.content.IntentFilter(android.content.Intent.ACTION_SCREEN_OFF))
+        // Виджет «Продолжить просмотр» обновляется при каждом изменении истории, каталога или настроек.
+        kotlinx.coroutines.MainScope().launch {
+            kotlinx.coroutines.flow.combine(container.repository.library, container.repository.releases, container.repository.settings) { _, _, _ -> Unit }
+                .collect { top.anilibris.app.widget.ContinueWidget.refresh(this@AniLibrisApplication) }
+        }
     }
 }
