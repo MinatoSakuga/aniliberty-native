@@ -102,6 +102,14 @@ import top.anilibris.app.data.*
     var controls by remember { mutableStateOf(true) }
     var seeking by remember { mutableStateOf(false) }
     var panel by remember { mutableStateOf<String?>(null) }
+    // Таймер сна: момент (по elapsedRealtime), когда плеер сам остановится. null — таймер выключен.
+    var sleepEndsAt by remember { mutableStateOf<Long?>(null) }
+    LaunchedEffect(sleepEndsAt) {
+        val end = sleepEndsAt ?: return@LaunchedEffect
+        val left = end - android.os.SystemClock.elapsedRealtime()
+        if (left > 0) delay(left)
+        if (sleepEndsAt == end) { player.pause(); sleepEndsAt = null; vm.repo.message("Таймер сна: воспроизведение остановлено") }
+    }
     var locked by remember { mutableStateOf(false) }
     var resizeMode by remember { mutableIntStateOf(androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FIT) }
     var seekFeedback by remember { mutableStateOf<Pair<Int, Long>?>(null) }
@@ -312,6 +320,7 @@ import top.anilibris.app.data.*
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text("${formatTime(position / 1000.0)} / ${formatTime(duration / 1000.0)}", color = Color.White.copy(alpha = .85f), fontSize = 12.sp, fontWeight = FontWeight.Medium)
                             Spacer(Modifier.weight(1f))
+                            PlayerBarIcon(Icons.Rounded.Bedtime, "Таймер сна") { panel = "sleep" }
                             PlayerBarIcon(Icons.Rounded.PictureInPicture, "Картинка в картинке") { activity?.enterPip() }
                             PlayerBarIcon(Icons.Rounded.Lock, "Заблокировать") { locked = true; controls = true }
                             PlayerBarIcon(Icons.Rounded.AspectRatio, "Масштаб") {
@@ -344,6 +353,26 @@ import top.anilibris.app.data.*
                         listOf(1080 to true, 1080 to false, 720 to true, 720 to false, 480 to false).forEach { (q, plus) ->
                             PlayerCapsule(if (plus) "${q}+" else "${q}p", q == quality && plus == sharp, Modifier.weight(1f), enabled = urlFor(q) != null) { save(); quality = q; sharp = plus }
                         }
+                    }
+                }
+            }
+            if (panel == "sleep") {
+                Column(Modifier.align(Alignment.Center).width(320.dp).clip(RoundedCornerShape(22.dp)).background(Color(0xF2191A1F)).pointerInput(Unit) { detectTapGestures { } }.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("Таймер сна", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                    Text(if (sleepEndsAt != null) "Таймер включён. Можно выбрать другое время." else "Остановить воспроизведение через:", color = Color.White.copy(alpha = .6f), fontSize = 12.sp)
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        listOf(20, 30, 60).forEach { m ->
+                            PlayerCapsule("$m мин", false, Modifier.weight(1f)) {
+                                sleepEndsAt = android.os.SystemClock.elapsedRealtime() + m * 60_000L
+                                panel = null
+                                vm.repo.message("Таймер сна: $m мин")
+                            }
+                        }
+                    }
+                    if (sleepEndsAt != null) PlayerCapsule("Выключить таймер", false, Modifier.fillMaxWidth()) {
+                        sleepEndsAt = null
+                        panel = null
+                        vm.repo.message("Таймер сна выключен")
                     }
                 }
             }
