@@ -4,11 +4,13 @@ import top.anilibris.app.ui.AccentText
 
 import android.content.Intent
 import android.content.pm.ActivityInfo
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.SystemBarStyle
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -46,6 +48,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.text.font.FontWeight
@@ -85,7 +88,14 @@ class MainActivity : ComponentActivity() {
     }
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        top.anilibris.app.notifications.EpisodeNotifications.clearTray(this); enableEdgeToEdge(); incoming.value = intent?.getIntExtra("release_id", -1)?.takeIf { it > 0 }
+        top.anilibris.app.notifications.EpisodeNotifications.clearTray(this)
+        // Системные бары полностью прозрачные: приложение рисуется до краёв экрана, без серых полос и затемнения.
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.auto(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.auto(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
+        )
+        if (Build.VERSION.SDK_INT >= 29) window.isNavigationBarContrastEnforced = false
+        incoming.value = intent?.getIntExtra("release_id", -1)?.takeIf { it > 0 }
         setContent {
             val vm: MainViewModel = viewModel(); val settings by vm.repo.settings.collectAsStateWithLifecycle(); val player by vm.player.collectAsStateWithLifecycle()
             DisposableEffect(player != null) {
@@ -95,7 +105,12 @@ class MainActivity : ComponentActivity() {
                 onDispose { requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED; controller.show(WindowInsetsCompat.Type.systemBars()) }
             }
             SideEffect { Motion.reduced = settings.reduceMotion }
-            AniTheme(settings.accent, settings.themeMode) { AppRoot(vm, incoming) }
+            AniTheme(settings.accent, settings.themeMode) {
+                // Фон окна = фон приложения, чтобы за прозрачными барами не просвечивал тёмный цвет темы по умолчанию.
+                val windowBg = Bg.toArgb()
+                SideEffect { window.decorView.setBackgroundColor(windowBg) }
+                AppRoot(vm, incoming)
+            }
         }
     }
     override fun onStop() {
