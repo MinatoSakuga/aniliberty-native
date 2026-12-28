@@ -126,11 +126,18 @@ private fun LibraryTabs(
     val chipBounds = remember { mutableMapOf<String, Pair<Float, Float>>() }
     val slotPx = with(LocalDensity.current) { 119.dp.toPx() }
     // Тап по крайней видимой закладке — полоса плавно сдвигается на один пункт (вперёд или назад).
+    // Видимая часть ряда — без отступов по краям (12 dp), поэтому чип, попавший в отступ, считается обрезанным.
+    val edgePx = with(androidx.compose.ui.platform.LocalDensity.current) { 12.dp.toPx() }
     fun revealChip(key: String) {
         val (left, right) = chipBounds[key] ?: return
-        when {
-            right >= viewportRight - slotPx && scrollState.value < scrollState.maxValue -> scope.launch { scrollState.animateScrollBy(slotPx) }
-            left <= viewportLeft + slotPx && scrollState.value > 0 -> scope.launch { scrollState.animateScrollBy(-slotPx) }
+        val delta = when {
+            right > viewportRight - edgePx -> right - viewportRight + edgePx
+            left < viewportLeft + edgePx -> left - viewportLeft - edgePx
+            else -> 0f
+        }
+        if (delta != 0f) {
+            val limited = delta.coerceIn(-scrollState.value.toFloat(), (scrollState.maxValue - scrollState.value).toFloat())
+            scope.launch { scrollState.animateScrollBy(limited) }
         }
     }
     Panel(Modifier.fillMaxWidth()) {
