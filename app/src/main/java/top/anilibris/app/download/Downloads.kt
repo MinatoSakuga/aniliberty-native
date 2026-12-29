@@ -16,6 +16,7 @@ import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.datasource.cache.CacheDataSource
 import androidx.media3.datasource.cache.NoOpCacheEvictor
+import androidx.media3.datasource.cache.LeastRecentlyUsedCacheEvictor
 import androidx.media3.datasource.cache.SimpleCache
 import androidx.media3.exoplayer.hls.offline.HlsDownloader
 import androidx.media3.common.MediaItem
@@ -50,6 +51,9 @@ object Downloads {
 
     private lateinit var appContext: Context
     private lateinit var cache: SimpleCache
+    // Предзагрузка живёт в отдельном кэше с LRU-вытеснением, загрузки в «cache» не вытесняются.
+    private lateinit var prefetchCache: SimpleCache
+    private const val PREFETCH_MAX_BYTES = 300L * 1024 * 1024
     private lateinit var upstream: DataSource.Factory
     private lateinit var downloadManager: DownloadManager
     private val batchIds = linkedSetOf<String>()
@@ -71,6 +75,7 @@ object Downloads {
         ensureChannel(appContext)
         val database: DatabaseProvider = StandaloneDatabaseProvider(appContext)
         cache = SimpleCache(File(appContext.filesDir, "downloads"), NoOpCacheEvictor(), database)
+        prefetchCache = SimpleCache(File(appContext.filesDir, "prefetch"), LeastRecentlyUsedCacheEvictor(PREFETCH_MAX_BYTES), database)
         upstream = DefaultHttpDataSource.Factory().setUserAgent(USER_AGENT).setConnectTimeoutMs(20_000).setReadTimeoutMs(30_000).setAllowCrossProtocolRedirects(true)
         downloadManager = DownloadManager(appContext, database, cache, upstream, Executors.newFixedThreadPool(2))
         downloadManager.setMaxParallelDownloads(1)
@@ -127,7 +132,9 @@ object Downloads {
         retries[id] = n + 1
         MainScope().launch {
             delay(4_000L * (n + 1))
-            if (::downloadManager.isInitialized) downloadManager.addDownload(request)
+            if (!::downloadManager.isInitialized) return@launch
+            // Повтор только если серия всё ещё в очереди со статусом «ошибка»: удалённую или уже перезапущенную не трогаем.
+            if (downloadManager.downloadIndex.getDownload(id)?.state == Download.STATE_FAILED) downloadManager.addDownload(request)
         }
     }
 
@@ -137,7 +144,7 @@ object Downloads {
         if (!currentRequirements().checkRequirements(appContext)) return
         MainScope().launch(Dispatchers.IO) {
             try {
-                val factory = CacheDataSource.Factory().setCache(cache).setUpstreamDataSourceFactory(upstream)
+                val factory = CacheDataSource.Factory().setCache(prefetchCache).setUpstreamDataSourceFactory(upstream)
                 val downloader = HlsDownloader(MediaItem.fromUri(url), factory)
                 downloader.download { _, bytes, _ -> if (bytes > maxBytes) downloader.cancel() }
             } catch (e: Exception) {
@@ -148,7 +155,7 @@ object Downloads {
 
     /** Источник для плеера: читает уже скачанные куски и ничего нового не пишет. */
     fun playbackDataSource(): CacheDataSource.Factory = CacheDataSource.Factory()
-        .setCache(cache)
+        .setCache(prefetchCache)
         .setUpstreamDataSourceFactory(upstream)
         .setCacheWriteDataSinkFactory(null)
         .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
@@ -173,6 +180,7 @@ object Downloads {
 
     fun enqueue(releaseId: Int, ordinal: Double, url: String) {
         val id = key(releaseId, ordinal)
+        retries.remove(id) // ручной запуск — новый отсчёт попыток
         val existing = known[id] ?: downloadManager.currentDownloads.firstOrNull { it.request.id == id }?.state
         if (existing == Download.STATE_COMPLETED || existing == Download.STATE_QUEUED || existing == Download.STATE_DOWNLOADING) return
         if (existing == Download.STATE_FAILED) {
@@ -188,7 +196,7 @@ object Downloads {
 
     fun remove(releaseId: Int, ordinal: Double) {
         OfflineStore.setCompleted(appContext, releaseId, ordinal, false)
-        known.remove(key(releaseId, ordinal))
+        known.remove(key(releaseId, ordinal)); retries.remove(key(releaseId, ordinal))
         DownloadService.sendRemoveDownload(appContext, AniDownloadService::class.java, key(releaseId, ordinal), false)
         publish()
     }

@@ -54,7 +54,9 @@ class Repository(val context: Context, val api: AniLibrisApi, val store: LocalSt
     private var progressJob: Job? = null
     private var otpJob: Job? = null
     private var socialJob: Job? = null
-    private val progressQueue = ConcurrentHashMap<String, TimecodeRequest>()
+    // Очередь прогресса хранится на диске: иначе неотправленные таймкоды теряются при убийстве процесса.
+    private val progressQueue = ConcurrentHashMap<String, TimecodeRequest>(store.readProgressQueue())
+    private fun persistQueue() = store.saveProgressQueue(progressQueue.toMap())
     @Volatile private var token: String? = null
     private val _library = MutableStateFlow(store.readLibrary(false))
     val library = _library.asStateFlow()
@@ -222,7 +224,7 @@ class Repository(val context: Context, val api: AniLibrisApi, val store: LocalSt
         val value = WatchEntry(releaseId, episode.ordinal, episode.id, positionMs / 1000.0, duration, isWatched, opened = true)
         updateLibrary { it.copy(history = it.history + (value.key to value)) }
         if (loggedIn && episode.id.isNotBlank()) {
-            progressQueue[episode.id] = TimecodeRequest((positionMs / 1000).coerceAtLeast(0), isWatched, episode.id)
+            progressQueue[episode.id] = TimecodeRequest((positionMs / 1000).coerceAtLeast(0), isWatched, episode.id); persistQueue()
             progressJob?.cancel(); progressJob = scope.launch { delay(8000); flushProgress() }
         }
     }
@@ -236,14 +238,14 @@ class Repository(val context: Context, val api: AniLibrisApi, val store: LocalSt
         val current = isWatched(releaseId, episode.ordinal); val duration = episode.duration ?: entry(releaseId, episode.ordinal)?.duration ?: 0.0
         val value = WatchEntry(releaseId, episode.ordinal, episode.id, if (current) 0.0 else duration, duration, !current, opened = !current)
         updateLibrary { it.copy(history = it.history + (value.key to value)) }
-        if (loggedIn) { progressQueue[episode.id] = TimecodeRequest(value.time.toLong(), !current, episode.id); scope.launch { flushProgress() } }
+        if (loggedIn) { progressQueue[episode.id] = TimecodeRequest(value.time.toLong(), !current, episode.id); persistQueue(); scope.launch { flushProgress() } }
         message(if (current) "Отметка просмотра снята" else "Серия отмечена просмотренной")
     }
     suspend fun flushProgress() {
         val auth = authorization ?: return
         if (progressQueue.isEmpty()) return
         val batch = progressQueue.values.take(1000)
-        try { api.saveTimecodes(auth, batch); batch.forEach { progressQueue.remove(it.episodeId) } }
+        try { api.saveTimecodes(auth, batch); batch.forEach { progressQueue.remove(it.episodeId) }; persistQueue() }
         catch (e: Exception) { retryJob?.cancel(); retryJob = scope.launch { delay(30_000); flushProgress() } }
     }
     fun clearGuestData(historyOnly: Boolean) {
@@ -308,7 +310,32 @@ class Repository(val context: Context, val api: AniLibrisApi, val store: LocalSt
     }
     private fun restoreSession() {
         val saved = session.read() ?: run { _auth.value = _auth.value.copy(ready = true); return }
-        scope.launch { try { val profile = api.profile("Bearer $saved"); token = saved; epoch++; _auth.value = AuthState(profile = profile); _library.value = store.readLibrary(true); syncAccount() } catch (e: Exception) { if (e is HttpException && e.code() in listOf(401, 403)) { session.clear(); token = null }; _library.value = store.readLibrary(false); _auth.value = _auth.value.copy(ready = true) } }
+        scope.launch { restoreAttempt(saved, 0) }
+    }
+    // Сеть недоступна: остаёмся в аккаунте по сохранённому профилю и пробуем снова. Сессию сбрасываем только при 401/403.
+    private suspend fun restoreAttempt(saved: String, attempt: Int) {
+        try {
+            val profile = api.profile("Bearer $saved")
+            store.saveAccountProfile(profile)
+            token = saved; epoch++; _auth.value = AuthState(profile = profile); _library.value = store.readLibrary(true); syncAccount()
+        } catch (e: Exception) {
+            if (e is HttpException && e.code() in listOf(401, 403)) {
+                session.clear(); token = null; store.clearAccountProfile()
+                _library.value = store.readLibrary(false); _auth.value = _auth.value.copy(ready = true)
+                return
+            }
+            val cached = store.readAccountProfile()
+            if (cached != null) {
+                token = saved; epoch++
+                _auth.value = AuthState(profile = cached, ready = true); _library.value = store.readLibrary(true)
+            } else {
+                _auth.value = _auth.value.copy(ready = true)
+            }
+            if (attempt < 5) {
+                delay(20_000L * (attempt + 1))
+                if (session.read() == saved) restoreAttempt(saved, attempt + 1)
+            }
+        }
     }
     suspend fun login(login: String, password: String) {
         cancelAuth(); _auth.value = AuthState(busy = true)
@@ -318,12 +345,13 @@ class Repository(val context: Context, val api: AniLibrisApi, val store: LocalSt
     private suspend fun establish(value: String) {
         if (value.isBlank()) throw IOException("Не удалось войти")
         val profile = api.profile("Bearer $value")
-        token = value; session.write(value); epoch++; progressQueue.clear(); store.clearAccountLibrary(); _library.value = LibraryState(); _auth.value = AuthState(profile); syncAccount()
+        store.saveAccountProfile(profile)
+        token = value; session.write(value); epoch++; progressQueue.clear(); persistQueue(); store.clearAccountLibrary(); _library.value = LibraryState(); _auth.value = AuthState(profile); syncAccount()
     }
     fun logout() = scope.launch {
         cancelAuth(); flushProgress(); val old = authorization
         if (old != null) runCatching { api.logout(old) }
-        epoch++; token = null; session.clear(); progressQueue.clear(); store.clearAccountLibrary(); _auth.value = AuthState(); _sync.value = SyncState(); _library.value = store.readLibrary(false); updateNotificationTargets(); message("Вы вышли из аккаунта")
+        epoch++; token = null; session.clear(); store.clearAccountProfile(); progressQueue.clear(); persistQueue(); store.clearAccountLibrary(); _auth.value = AuthState(); _sync.value = SyncState(); _library.value = store.readLibrary(false); updateNotificationTargets(); message("Вы вышли из аккаунта")
     }
     fun startOtp() {
         cancelAuth(); _auth.value = AuthState(busy = true)

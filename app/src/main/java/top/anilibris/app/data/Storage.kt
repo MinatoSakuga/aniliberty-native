@@ -134,6 +134,11 @@ class LocalStore(private val context: Context) {
         notificationDiagnostics.value = value
         prefs.edit().putString("notification_diagnostics", json.encodeToString(NotificationDiagnostics.serializer(), value)).apply()
     }
+    fun readAccountProfile(): Profile? = runCatching { json.decodeFromString<Profile>(prefs.getString("account_profile", "") ?: "") }.getOrNull()
+    fun saveAccountProfile(value: Profile) { prefs.edit().putString("account_profile", json.encodeToString(Profile.serializer(), value)).apply() }
+    fun clearAccountProfile() { prefs.edit().remove("account_profile").apply() }
+    fun readProgressQueue(): Map<String, TimecodeRequest> = runCatching { json.decodeFromString<Map<String, TimecodeRequest>>(file("progress_queue.json").readText()) }.getOrDefault(emptyMap())
+    @Synchronized fun saveProgressQueue(value: Map<String, TimecodeRequest>) = write("progress_queue.json", json.encodeToString(kotlinx.serialization.serializer<Map<String, TimecodeRequest>>(), value))
     private fun file(name: String) = File(context.filesDir, name)
     private fun write(name: String, value: String) {
         val target = file(name); val temp = File(context.filesDir, "$name.tmp")
