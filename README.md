@@ -2,7 +2,7 @@
 
 Нативное Android-приложение AniLibris — каталога аниме [aniliberty.top](https://aniliberty.top): каталог, поиск, расписание, избранное и полноценный плеер. Весь интерфейс — Jetpack Compose, **без WebView**.
 
-**Текущая версия: 1.8.5** (versionCode 15). История изменений — в [CHANGELOG.md](CHANGELOG.md).
+**Текущая версия: 2.4.73** (versionCode 103). История изменений — в [CHANGELOG.md](CHANGELOG.md).
 
 ## Возможности
 

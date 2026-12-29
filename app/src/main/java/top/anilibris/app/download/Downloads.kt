@@ -47,7 +47,7 @@ object Downloads {
     const val CHANNEL_ID = "downloads"
     const val FOREGROUND_ID = 4242
     const val SUMMARY_ID = 4243
-    private const val USER_AGENT = "AniLibrisNative/2.4.21 (Android)"
+    private val USER_AGENT = "AniLibrisNative/${top.anilibris.app.BuildConfig.VERSION_NAME} (Android)"
 
     private lateinit var appContext: Context
     private lateinit var cache: SimpleCache

@@ -197,12 +197,13 @@ class Repository(val context: Context, val api: AniLibrisApi, val store: LocalSt
         if (!loggedIn) { message(if (add) "Добавлено в избранное" else "Убрано из избранного"); return }
         scope.launch {
             try { val auth = authorization ?: return@launch; if (add) api.addFavorite(auth, listOf(ReleaseId(id))) else api.removeFavorite(auth, listOf(ReleaseId(id))); libraryMutex.withLock { updateLibrary { val ordered = it.favoriteOrder.ifEmpty { it.collections["favorite"].orEmpty() }.distinct(); it.copy(collections = it.collections + ("favorite" to ordered), favoriteOrder = ordered, pendingFavorites = it.pendingFavorites - id) } }; syncAccount(setOf("favorites")) }
-            catch (e: Exception) { if (loggedIn) { _library.value = before; store.saveLibrary(true, before); message("Не удалось сохранить избранное. Повторим при синхронизации.") }; syncAccount(setOf("favorites")) }
+            catch (e: Exception) { if (loggedIn) { libraryMutex.withLock { updateLibrary { it.copy(collections = it.collections + ("favorite" to current), favoriteOrder = before.favoriteOrder, pendingFavorites = before.pendingFavorites) } }; message("Не удалось сохранить избранное. Повторим при синхронизации.") }; syncAccount(setOf("favorites")) }
         }
     }
     fun setCollection(id: Int, kind: CollectionKind?) {
         if (kind == CollectionKind.FAVORITE) { toggleFavorite(id); return }
         val before = _library.value
+        val wasIn = before.collections.filter { (key, ids) -> key != "favorite" && id in ids }.keys
         updateLibrary { it.copy(collections = it.collections.mapValues { (key, ids) -> if (key == "favorite") ids else ids.filterNot { value -> value == id } }.let { map -> if (kind == null) map else map + (kind.key to listOf(id) + map[kind.key].orEmpty()) }) }
         if (!loggedIn) return
         scope.launch {
@@ -210,7 +211,10 @@ class Repository(val context: Context, val api: AniLibrisApi, val store: LocalSt
                 val auth = authorization ?: return@launch
                 val rows = if (kind == null) api.removeCollection(auth, listOf(ReleaseId(id))) else api.addCollection(auth, listOf(CollectionChange(id, kind.api)))
                 applyCollections(rows)
-            } catch (e: Exception) { if (loggedIn) { _library.value = before; store.saveLibrary(true, before) }; message("Изменение коллекции не сохранилось"); syncAccount(setOf("collections")) }
+            } catch (e: Exception) {
+                if (loggedIn) libraryMutex.withLock { updateLibrary { lib -> val map = lib.collections.toMutableMap(); for (k in wasIn) map[k] = listOf(id) + map[k].orEmpty().filterNot { it == id }; for (k in map.keys.toList()) if (k !in wasIn && k != "favorite") map[k] = map[k].orEmpty().filterNot { it == id }; lib.copy(collections = map) } }
+                message("Изменение коллекции не сохранилось"); syncAccount(setOf("collections"))
+            }
         }
     }
     private suspend fun applyCollections(rows: JsonArray) {
@@ -245,7 +249,7 @@ class Repository(val context: Context, val api: AniLibrisApi, val store: LocalSt
         val auth = authorization ?: return
         if (progressQueue.isEmpty()) return
         val batch = progressQueue.values.take(1000)
-        try { api.saveTimecodes(auth, batch); batch.forEach { progressQueue.remove(it.episodeId) }; persistQueue() }
+        try { api.saveTimecodes(auth, batch); batch.forEach { progressQueue.remove(it.episodeId, it) }; persistQueue() }
         catch (e: Exception) { retryJob?.cancel(); retryJob = scope.launch { delay(30_000); flushProgress() } }
     }
     fun clearGuestData(historyOnly: Boolean) {
