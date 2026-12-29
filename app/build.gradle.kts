@@ -12,8 +12,8 @@ android {
         applicationId = "top.anilibris.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 103
-        versionName = "2.4.73"
+        versionCode = 104
+        versionName = "2.4.74"
         vectorDrawables.useSupportLibrary = true
     }
     signingConfigs {
@@ -25,9 +25,10 @@ android {
         }
         create("release") {
             storeFile = rootProject.file("signing/upload.keystore")
-            storePassword = "rustore2026"
+            // Пароль приходит из секрета GitHub ANDROID_KEYSTORE_PASSWORD (в CI). В PKCS12 пароль хранилища и ключа общий.
+            storePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
             keyAlias = "aniliberty-upload"
-            keyPassword = "rustore2026"
+            keyPassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
         }
     }
     buildTypes {
